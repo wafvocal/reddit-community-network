@@ -1,0 +1,50 @@
+# Every threshold, path and seed the pipeline uses. Change values here,
+# never in notebooks, so each run is described by one file.
+
+study:
+  months: ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06"]
+  seed: 20240101
+
+paths:
+  raw: data/raw              # monthly RC_/RS_ .zst dumps (not committed)
+  interim: data/interim      # filtered per-month Parquet
+  processed: data/processed  # aggregated tables used by the analyses
+  reference: data/reference  # subreddit universe, bot list
+  figures: figures
+  results: results
+
+universe:
+  # Subreddits studied. v0 used a member-count list (Top500.csv);
+  # the revision ranks by activity in the study period and checks 1,000.
+  source: activity          # "activity" or "members"
+  size: 500
+  sensitivity_sizes: [500, 1000]
+
+users:
+  pseudonymise: true        # salted SHA-256 of author, salt from env REDDITNET_SALT
+  excluded_authors: ["[deleted]", "AutoModerator"]
+  bot_list: data/reference/bots.csv
+  bot_name_patterns: ["bot$", "-bot$", "_bot$", "-modteam$", "^modteam"]
+  top_share_sensitivity: 0.02   # removed only in the sensitivity run
+  min_interactions: 11          # inactive cut; checked at 5, 11 and 30
+  min_interactions_sensitivity: [5, 11, 30]
+
+network:
+  incidence: binary         # "binary" or "count"
+  backbones: [sdsm, disparity, noise_corrected]
+  alpha: 0.05
+  fdr: true
+  leiden_resolutions: [0.5, 0.75, 1.0, 1.25, 1.5]
+  leiden_seeds: 100
+
+segmentation:
+  k_range: [2, 10]
+  silhouette_sample: 50000
+  bootstrap: 100
+
+recommender:
+  train: ["2024-01", "2024-02", "2024-03", "2024-04"]
+  validate: ["2024-05"]
+  test: ["2024-06"]
+  k: 10
+  bootstrap: 1000
