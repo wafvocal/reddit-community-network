@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "redditnet"
+version = "0.1.0"
+description = "Which subreddits share more users than chance predicts: a co-membership network of Reddit, Jan-Jun 2024"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "polars>=1.30",
+    "pyarrow>=18",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "networkx>=3.3",
+    "igraph>=0.11",
+    "leidenalg>=0.10",
+    "scikit-learn>=1.5",
+    "powerlaw>=1.5",
+    "zstandard>=0.22",
+    "orjson>=3.10",
+    "pyyaml>=6",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "nbstripout>=0.7", "papermill>=2.6"]
+
+[project.urls]
+Repository = "https://github.com/wafvocal/reddit-community-network"
+Baseline = "https://github.com/wafvocal/reddit-community-network/tree/v0-baseline"
+
+[tool.setuptools]
+packages = ["redditnet"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py311"
+extend-exclude = ["*.ipynb", "archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
