@@ -41,7 +41,7 @@ packages = ["redditnet"]
 [tool.ruff]
 line-length = 79
 target-version = "py311"
-extend-exclude = ["*.ipynb", "archive"]
+extend-exclude = ["archive"]
 
 [tool.ruff.lint]
 # PEP 8 (79 characters), PEP 257 docstrings in numpy style, import
@@ -53,6 +53,10 @@ select = [
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
+
+[tool.ruff.lint.pycodestyle]
+# PEP 8: comments and docstrings wrap at 72 characters.
+max-doc-length = 72
 
 [tool.ruff.format]
 quote-style = "double"

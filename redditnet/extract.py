@@ -49,7 +49,7 @@ def parse_name(path):
 
 
 def iter_records(path):
-    """Yield decoded JSON lines from a .zst dump, or None if unparsable."""
+    """Yield each decoded JSON line of a dump, or None if unparsable."""
     decompressor = zstandard.ZstdDecompressor(max_window_size=2**31)
     with (
         Path(path).open("rb") as raw,

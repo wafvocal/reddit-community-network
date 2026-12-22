@@ -18,7 +18,7 @@ HOLIDAYS = {dt.date(2027, 2, 25)}  # EDSA anniversary (PH)
 
 
 def working_days(start):
-    """Yield Monday-to-Friday dates from ``start``, skipping holidays."""
+    """Yield weekdays from ``start``, skipping holidays."""
     day = start
     while True:
         if day.weekday() < 5 and day not in HOLIDAYS:
