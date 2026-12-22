@@ -37,11 +37,11 @@ A review of v0 found 64 method issues, 5 of them critical
 
 | Area | v0 | This version |
 |---|---|---|
-| Backbone | disparity filter with an inverted test (kept the weakest edges) | corrected filter with tests; SDSM and noise-corrected backbones compared |
-| Communities | Louvain, one seed | Leiden, resolution sweep, 100 seeds, consensus, null model |
+| Backbone | disparity filter with an inverted test (kept the weakest edges) | corrected filter with tests, compared with a noise-corrected backbone |
+| Communities | Louvain, one seed | Leiden, 3 resolutions, 20 seeds, consensus, null model |
 | Bots | `[deleted]`, AutoModerator, then the top 2% of users removed | curated bot list and manual check; top-2% removal kept as a sensitivity run |
-| Recommender | random split; similarity built with test items | month-based split (Jan-Apr / May / Jun), train-only statistics, five baselines, bootstrap CIs |
-| Segmentation | k-means, k in 3-5, run stopped at an error | k scan with gap statistic and bootstrap stability, GMM and HDBSCAN compared |
+| Recommender | random split; similarity built with test items | month-based split (Jan-Apr / May / Jun), train-only statistics, three models, bootstrap CIs |
+| Segmentation | k-means, k in 3-5, run stopped at an error | k scan with gap statistic, four validity indices and bootstrap stability |
 | Reproducibility | notebooks run out of order | package with tests and CI, one config file, manifest of every data file |
 
 ## Repository layout
@@ -74,10 +74,14 @@ usernames are replaced by salted hashes before any analysis.
 
 ## Plan
 
-300 hours in seven phases, with three gates (pipeline reruns clean,
-results frozen, internal review). The day-by-day tasks with hours per
-task are in [docs/schedule.csv](docs/schedule.csv); change the pace with
-`python scripts/make_schedule.py --hours-per-day 8`.
+Three working days of about 10 hours (30 hours), each ending with an
+audit graded on eight dimensions: code, data, data processes, methods
+and statistics, results, figures, prose, and organization. A day closes
+only when no dimension scores below 4. The tasks with hours are in
+[docs/schedule.csv](docs/schedule.csv), the graders in
+[docs/AUDIT_RUBRIC.md](docs/AUDIT_RUBRIC.md). A fuller 300-hour plan
+(SDSM backbone, monthly community flows, more baselines, a journal-length
+paper) is kept in `docs/archive/` for a later version.
 
 ## Figures
 
