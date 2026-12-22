@@ -22,5 +22,13 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Format
+        run: ruff format --check .
+
+      - name: Line length (79) in config and workflow files
+        run: |
+          ! awk 'length > 79 {print FILENAME": "FNR; bad=1}
+                 END {exit !bad}' config/*.yaml .github/workflows/*.yml
+
       - name: Test
         run: pytest -v
