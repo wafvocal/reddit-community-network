@@ -1,0 +1,1 @@
+Left: log-log CCDF of actions per user with a power-law fit from 622 (alpha 3.00). Right: Lorenz curve with Gini 0.834.
