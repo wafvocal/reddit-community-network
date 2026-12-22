@@ -62,6 +62,23 @@ gateways:
   bh_q: 0.05
   min_movers: 20
 
+join_model:
+  # RQ6: who joins which subreddit next month, and why.
+  model: lightgbm
+  model_sensitivity: logistic
+  users_per_origin: 200000
+  train_origins: ["2024-02", "2024-03", "2024-04"]
+  test_origins: ["2024-05"]          # features to May, joins in June
+  test_sensitivity: ["2024-04"]
+  early_stopping_holdout: 0.10       # share of training users
+  feature_groups:
+    structure: [bicm_log_lift, gateway_edge, same_community_share]
+    roles: [participation, within_z]
+    activity: [candidate_size, candidate_growth, user_activity,
+               user_breadth]
+  ablation: [structure, roles]       # dropped together
+  explain: shap
+
 recommender:
   train: ["2024-01", "2024-02", "2024-03", "2024-04"]
   validate: ["2024-05"]
