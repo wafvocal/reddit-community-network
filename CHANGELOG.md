@@ -43,6 +43,9 @@ follow [Semantic Versioning](https://semver.org/).
   implicit ALS, user segmentation and the explorer moved to v2.
 
 ### Fixed
+- The v0 May comments file stopped at 2024-05-25 02:20 UTC (78% of the
+  month). May is rebuilt from the raw dump by
+  `scripts/rebuild_month.py`; the truncated file is kept for reference.
 - The disparity filter used 1 - (1 - p)^(k - 1) as its p-value and so
   kept the weakest edges (v0, notebook 04).
 
