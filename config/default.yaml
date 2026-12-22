@@ -32,38 +32,35 @@ users:
   top_share_sensitivity: 0.02     # removed only in a sensitivity run
 
 network:
-  incidence: binary               # comments + submissions, pooled
+  incidence: binary               # comments + submissions
   incidence_sensitivity: comments_only
   primary: bicm                   # BiCM probabilities, as in SDSM
   tail: upper                     # one-tailed: more overlap than null
   bh_q: 0.05                      # Benjamini-Hochberg false discovery
   bh_q_sensitivity: 0.01
   edge_weight: log_lift           # log(observed / expected) overlap
-  sensitivity: [noise_corrected, disparity]
-  disparity_alpha: 0.05
   leiden:
     resolution: 1.0
     resolution_sensitivity: [0.75, 1.25]
     seeds: 20
-  infomap:
-    trials: 20
-  agreement_nmi: 0.5              # "Infomap agrees" if NMI >= 0.5
   monthly: true                   # six monthly networks, same pipeline
 
-embeddings:
-  method: ppmi_svd
-  dim: 64
-  dim_sensitivity: [32, 128]
-  context_smoothing: 0.75
-  permutations: 1000
-  # Topical axes only (for example news to entertainment). Axes for
-  # demographic or partisan traits are out of scope for ethical reasons.
-  axes: topical
+backbone_test:
+  # RQ2: build each backbone from months up to t, predict joins in t+1.
+  methods: [bicm, noise_corrected, disparity, cosine, v0_inverted]
+  disparity_alpha: 0.05
+  burn_in: ["2024-01"]            # joins are counted from February
+  origins: ["2024-02", "2024-03", "2024-04", "2024-05"]
+  score: weighted_neighbours
+  metrics: [auc, recall_at_10]
+  bootstrap: 1000
 
-segmentation:
-  k_range: [2, 10]
-  silhouette_sample: 50000
-  bootstrap: 100
+gateways:
+  # RQ3: joins from A (month t) to B (t + 1) against a size-only null.
+  test: poisson_upper
+  test_sensitivity: hypergeometric
+  bh_q: 0.05
+  min_movers: 20
 
 recommender:
   train: ["2024-01", "2024-02", "2024-03", "2024-04"]
@@ -74,11 +71,14 @@ recommender:
   # June, with at least one new subreddit to find.
   min_train_subreddits: 2
   min_interactions_sensitivity: [5, 11, 30]
-  models: [popularity, item_knn, ease, rp3beta, implicit_als]
+  models: [popularity, item_knn, ease, rp3beta]
   k: 10
   bootstrap: 1000
   rerank:
-    method: community_mmr
+    method: gateway_mmr
     lambda_grid: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
     # Largest lambda whose May NDCG@10 is within 5% of lambda = 0.
     rule_tolerance: 0.05
+
+# Moved to v2 (analysis plan, section 7): Infomap, PPMI-SVD embeddings
+# and topical axes, implicit ALS, user segmentation, the explorer.
