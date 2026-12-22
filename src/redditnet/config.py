@@ -4,7 +4,8 @@ from pathlib import Path
 
 import yaml
 
-DEFAULT = Path(__file__).resolve().parent.parent / "config" / "default.yaml"
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT = ROOT / "config" / "default.yaml"
 
 
 def load(path=DEFAULT):

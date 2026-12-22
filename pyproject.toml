@@ -35,8 +35,8 @@ Repository = "https://github.com/wafvocal/reddit-community-network"
 Baseline = """\
 https://github.com/wafvocal/reddit-community-network/tree/v0-baseline"""
 
-[tool.setuptools]
-packages = ["redditnet"]
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.ruff]
 line-length = 79

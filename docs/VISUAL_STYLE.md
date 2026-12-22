@@ -1,7 +1,7 @@
 # Visual style
 
 Every figure in this study follows one house style, set in
-`redditnet/viz.py`. It is the same style as the author's other projects
+`src/redditnet/viz.py`. It is the same style as the author's other projects
 (ph-address-intelligence, coursera-next-course-recommender), extended
 for network figures. Research notes and sources are in
 [audit/viz_research.md](audit/viz_research.md).

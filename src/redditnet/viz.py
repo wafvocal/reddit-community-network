@@ -66,7 +66,7 @@ FONT_PREFERENCE = (
     "DejaVu Sans",
 )
 FONT_DIRS = (
-    Path(__file__).resolve().parent.parent / "assets" / "fonts",
+    Path(__file__).resolve().parents[2] / "assets" / "fonts",
     Path(os.environ.get("LOCALAPPDATA", ""))
     / "Microsoft"
     / "Windows"

@@ -47,7 +47,7 @@ A review of v0 found 64 method issues, 5 of them critical
 ## Repository layout
 
 ```
-redditnet/        package: extraction, backbones, chart theme (more per phase)
+src/redditnet/    package: extraction, backbones, chart theme (more per phase)
 tests/            pytest suite, run in CI
 config/           default.yaml: every threshold, path and seed
 scripts/          download_data.py, make_schedule.py, style_demo.py
