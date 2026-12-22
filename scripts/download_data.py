@@ -75,6 +75,7 @@ def main():
                     problems.append(f"{month} {kind}: {reason}")
                     continue
             size = path.stat().st_size
+            failed = len(problems)
             expected = entry.get("bytes")
             expected_rows = entry.get("rows")
             if expected_rows is not None:
@@ -91,6 +92,10 @@ def main():
                 problems.append(
                     f"{month} {kind}: {size} bytes, expected {expected}"
                 )
+            if len(problems) > failed:
+                # Move a failing file out of the way of later steps.
+                path.rename(path.with_suffix(".failed.parquet"))
+                continue
             rows.append(
                 [
                     month,
@@ -102,9 +107,14 @@ def main():
                 ]
             )
 
-    with (OUT / "MANIFEST.csv").open(
-        "w", newline="", encoding="utf-8"
-    ) as handle:
+    manifest = OUT / "MANIFEST.csv"
+    done = {(r[0], r[1]) for r in rows}
+    if manifest.exists():
+        with manifest.open(encoding="utf-8") as handle:
+            old = list(csv.reader(handle))[1:]
+        rows += [r for r in old if (r[0], r[1]) not in done]
+        rows.sort(key=lambda r: (r[0], r[1]))
+    with manifest.open("w", newline="", encoding="utf-8") as handle:
         out = csv.writer(handle)
         out.writerow(
             ["month", "kind", "file", "bytes", "sha256", "downloaded"]
