@@ -1,0 +1,28 @@
+# Data and generated outputs (never committed)
+data/raw/
+data/interim/
+data/processed/
+*.zst
+*.parquet
+*.csv
+!archive/v0-baseline/data/Top500.csv
+!data/reference/*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets
+.env
