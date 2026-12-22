@@ -153,6 +153,8 @@ def hash_month(frame, salt, universe):
             dtype=pl.UInt64,
         )
     )
+    if names["author_hash"].n_unique() != names.height:
+        raise RuntimeError("hash collision: use a longer digest")
     return (
         frame.join(names, on="author", how="inner")
         .join(universe, on="subreddit", how="inner")
