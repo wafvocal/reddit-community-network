@@ -53,6 +53,7 @@ def repack(tasks, hours_per_day):
 
 
 def main():
+    """Read the task list, date it and write the schedule."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", default="2027-01-04")
     parser.add_argument("--hours-per-day", type=float, default=None,

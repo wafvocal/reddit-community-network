@@ -1,3 +1,5 @@
+"""Tests for the disparity-filter backbone."""
+
 import numpy as np
 import scipy.sparse as sp
 
@@ -15,17 +17,20 @@ def star_with_one_strong_edge(n_weak=40, strong=30.0, weak=1.0):
 
 
 def test_keeps_the_strong_edge_and_drops_the_weak_ones():
+    """The heavy hub edge is kept and the light ones are dropped."""
     kept = disparity_filter(star_with_one_strong_edge(), alpha=0.05)
     assert kept[0, 1] == 30.0
     assert kept[0, 2:].nnz == 0
 
 
 def test_result_is_symmetric():
+    """The kept-edge matrix is symmetric."""
     kept = disparity_filter(star_with_one_strong_edge(), alpha=0.05)
     assert (kept != kept.T).nnz == 0
 
 
 def test_pvalue_matches_closed_form():
+    """The p-value equals (1 - p) ** (k - 1) for the hub edge."""
     weights = star_with_one_strong_edge(n_weak=40)
     pvals = disparity_pvalues(weights).tocsr()
     k, s = 41, 30.0 + 40 * 1.0

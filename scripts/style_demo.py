@@ -15,6 +15,7 @@ NOTE = "Illustrative only: simulated data, not study results."
 
 
 def ccdf(rng):
+    """Draw the heavy-tail CCDF demo."""
     activity = np.floor(rng.lognormal(3.1, 1.45, 200_000)) + 1
     values = np.sort(activity)
     tail = 1.0 - np.arange(len(values)) / len(values)
@@ -53,6 +54,7 @@ def ccdf(rng):
 
 
 def forest(rng):
+    """Draw the recommender forest-plot demo."""
     models = ["v0 item-item (leaky split)", "Popularity", "Item kNN",
               "Implicit ALS", "EASE"]
     means = np.array([0.071, 0.084, 0.102, 0.108, 0.117])
@@ -89,6 +91,7 @@ def forest(rng):
 
 
 def ordered_matrix(rng):
+    """Draw the community-ordered matrix demo."""
     sizes = [14, 11, 9, 8, 6]
     labels = np.repeat(np.arange(len(sizes)), sizes)
     n = len(labels)
@@ -126,6 +129,7 @@ def ordered_matrix(rng):
 
 
 def main():
+    """Render the three demo figures."""
     rng = np.random.default_rng(7)
     for draw in (ccdf, forest, ordered_matrix):
         draw(rng)

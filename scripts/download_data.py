@@ -39,6 +39,7 @@ def sha256(path, chunk=2**20):
 
 
 def main():
+    """Fetch or import each month, then write the manifest."""
     import gdown  # optional dependency: pip install ".[data]"
 
     parser = argparse.ArgumentParser(description=__doc__)

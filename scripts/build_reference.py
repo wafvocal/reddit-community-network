@@ -27,6 +27,7 @@ def members(text):
 
 
 def main():
+    """Write the clean reference list."""
     raw = pl.read_csv(SOURCE)
     clean = raw.select(
         pl.col("Rank").alias("rank"),
