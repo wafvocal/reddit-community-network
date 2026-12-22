@@ -1,0 +1,77 @@
+"""Download the route-A monthly Parquet files and write a manifest.
+
+    python scripts/download_data.py            # all months
+    python scripts/download_data.py --month 2024-03
+
+Files go to data/raw/route_a/. Each file's size is checked against
+data/sources.yaml where it is known, and its SHA-256 is recorded in
+data/raw/route_a/MANIFEST.csv so later stages can prove which bytes
+they read. Existing files are not downloaded again.
+"""
+
+import argparse
+import csv
+import datetime as dt
+import hashlib
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCES = ROOT / "data" / "sources.yaml"
+OUT = ROOT / "data" / "raw" / "route_a"
+
+
+def sha256(path, chunk=2**20):
+    """Return the SHA-256 hex digest of a file."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while block := handle.read(chunk):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def main():
+    import gdown  # optional dependency: pip install ".[data]"
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--month", help="one month, e.g. 2024-03")
+    args = parser.parse_args()
+
+    sources = yaml.safe_load(SOURCES.read_text(encoding="utf-8"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    rows, problems = [], []
+    for month, kinds in sources["route_a"].items():
+        if args.month and month != args.month:
+            continue
+        for kind, entry in kinds.items():
+            path = OUT / f"{kind}_{month}.parquet"
+            if not path.exists():
+                got = gdown.download(id=entry["id"], output=str(path),
+                                     quiet=False)
+                if got is None:
+                    problems.append(f"{month} {kind}: download failed")
+                    continue
+            size = path.stat().st_size
+            expected = entry.get("bytes")
+            if expected is not None and size != expected:
+                problems.append(f"{month} {kind}: {size} bytes, "
+                                f"expected {expected}")
+            rows.append([month, kind, path.name, size, sha256(path),
+                         dt.date.today().isoformat()])
+
+    with open(OUT / "MANIFEST.csv", "w", newline="",
+              encoding="utf-8") as handle:
+        out = csv.writer(handle)
+        out.writerow(["month", "kind", "file", "bytes", "sha256",
+                      "downloaded"])
+        out.writerows(rows)
+    print(f"{len(rows)} files recorded in {OUT / 'MANIFEST.csv'}")
+    for problem in problems:
+        print("PROBLEM:", problem)
+    if problems:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

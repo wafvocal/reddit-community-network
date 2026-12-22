@@ -1,0 +1,24 @@
+# Route A: the v0 study's monthly Parquet extracts (Google Drive).
+# One row per comment or submission: author, subreddit, count (= 1),
+# already filtered to the 500 subreddits in the v0 member list.
+# Expected sizes were read from Drive on 2026-12-22; null = not
+# confirmed (the file was not visible to this account).
+route_a:
+  "2024-01":
+    comments:    {id: 1uvGUsCub1MO0P2m3KfDN02e7qJRxGtNN, bytes: 537365591}
+    submissions: {id: 1d5lIEcaVXmWrWFtxBwf6cNzl8IqSSonO, bytes: 32285081}
+  "2024-02":
+    comments:    {id: 14DDZSevjpCKLt72xf9xCieehGA3_721r, bytes: null}
+    submissions: {id: 1-ysVulah19XW-kiphPQ6y_rh1xvTp7-b, bytes: null}
+  "2024-03":
+    comments:    {id: 1u-V2SwM8SvNZICouLYxGYomdrCy7NMKQ, bytes: 533596354}
+    submissions: {id: 1QTW0Zjn2UuxoHzglMU9ayZIq3eBDyTWp, bytes: 32483653}
+  "2024-04":
+    comments:    {id: 1tMzO5j9CTMEPu3uLoKAZryiNStGg03q8, bytes: null}
+    submissions: {id: 1fBd_RTLkaf0xGM6LOXMubsvo-gQ7XAYI, bytes: null}
+  "2024-05":
+    comments:    {id: 11_67msmdxrKiMTkUOWVRbKTXtCJMU8HR, bytes: null}
+    submissions: {id: 1pUq9hA6o7cbRh3pYrEaUuMgcufgLSy-V, bytes: null}
+  "2024-06":
+    comments:    {id: 1v_DeMNDISk6A8rnUobbT3WoHtOQAbd1H, bytes: 484089376}
+    submissions: {id: 1FzfUGzG6d1wQ-eR1rExDBpDIZicEPb_O, bytes: 31690833}

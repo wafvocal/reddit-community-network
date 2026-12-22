@@ -26,6 +26,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.8", "nbstripout>=0.7", "papermill>=2.6"]
+data = ["gdown>=5.2"]
 
 [project.urls]
 Repository = "https://github.com/wafvocal/reddit-community-network"
