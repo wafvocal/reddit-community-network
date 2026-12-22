@@ -14,9 +14,10 @@ paths:
   results: results
 
 universe:
-  # Subreddits studied. v0 used a member-count list (Top500.csv);
-  # the revision ranks by activity in the study period and checks 1,000.
-  source: members           # route A data is limited to the v0 list
+  # Route A data is limited to the 500 subreddits of the v0 member
+  # list (data/reference/universe_v0.csv); an activity-ranked or
+  # larger universe needs the raw dumps and is a v2 item.
+  source: members
   size: 500
 
 users:
@@ -26,17 +27,38 @@ users:
   excluded_authors: ["[deleted]", "AutoModerator"]
   bot_list: data/reference/bots.csv
   bot_name_patterns: ["bot$", "-bot$", "_bot$", "-modteam$", "^modteam"]
-  top_share_sensitivity: 0.02   # removed only in the sensitivity run
-  min_interactions: 11          # inactive cut; checked at 5, 11 and 30
-  min_interactions_sensitivity: [5, 11, 30]
+  # The network keeps every non-bot user with at least one action:
+  # the BiCM null already accounts for degree, so no activity cut.
+  top_share_sensitivity: 0.02     # removed only in a sensitivity run
 
 network:
-  incidence: binary         # "binary" or "count"
-  backbones: [disparity, noise_corrected]   # sdsm deferred to v2
-  alpha: 0.05
-  fdr: true
-  leiden_resolutions: [0.75, 1.0, 1.25]
-  leiden_seeds: 20
+  incidence: binary               # comments + submissions, pooled
+  incidence_sensitivity: comments_only
+  primary: bicm                   # BiCM probabilities, as in SDSM
+  tail: upper                     # one-tailed: more overlap than null
+  bh_q: 0.05                      # Benjamini-Hochberg false discovery
+  bh_q_sensitivity: 0.01
+  edge_weight: log_lift           # log(observed / expected) overlap
+  sensitivity: [noise_corrected, disparity]
+  disparity_alpha: 0.05
+  leiden:
+    resolution: 1.0
+    resolution_sensitivity: [0.75, 1.25]
+    seeds: 20
+  infomap:
+    trials: 20
+  agreement_nmi: 0.5              # "Infomap agrees" if NMI >= 0.5
+  monthly: true                   # six monthly networks, same pipeline
+
+embeddings:
+  method: ppmi_svd
+  dim: 64
+  dim_sensitivity: [32, 128]
+  context_smoothing: 0.75
+  permutations: 1000
+  # Topical axes only (for example news to entertainment). Axes for
+  # demographic or partisan traits are out of scope for ethical reasons.
+  axes: topical
 
 segmentation:
   k_range: [2, 10]
@@ -46,6 +68,17 @@ segmentation:
 recommender:
   train: ["2024-01", "2024-02", "2024-03", "2024-04"]
   validate: ["2024-05"]
+  validate_sensitivity: ["2024-04"]
   test: ["2024-06"]
+  # Users with at least 2 distinct subreddits in training, active in
+  # June, with at least one new subreddit to find.
+  min_train_subreddits: 2
+  min_interactions_sensitivity: [5, 11, 30]
+  models: [popularity, item_knn, ease, rp3beta, implicit_als]
   k: 10
   bootstrap: 1000
+  rerank:
+    method: community_mmr
+    lambda_grid: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+    # Largest lambda whose May NDCG@10 is within 5% of lambda = 0.
+    rule_tolerance: 0.05
