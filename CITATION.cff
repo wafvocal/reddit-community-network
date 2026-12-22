@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: >-
+  Reddit Community Network: a validated backbone and community study
+  of Reddit, January to June 2024
+type: software
+authors:
+  - family-names: Vocal
+    given-names: Welch Allyn
+repository-code: "https://github.com/wafvocal/reddit-community-network"
+version: 0.1.0
+keywords:
+  - network science
+  - bipartite projection
+  - network backbone
+  - community detection
+  - recommender systems
+  - Reddit
