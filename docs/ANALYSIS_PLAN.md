@@ -3,7 +3,8 @@
 Written and tagged (`analysis-plan-v1`) on 22 December 2026 and
 amended twice (`analysis-plan-v2` and `analysis-plan-v3`, see
 section 7) on 23 December 2026, each time before any network,
-community, model or recommender result was computed on the real data. Only descriptive counts (rows, users and subreddits per month)
+community, model or recommender result was computed on the real
+data. Only descriptive counts (rows, users and subreddits per month)
 had been computed; they are reported in section 6. Any later change is
 logged in section 7 with its date and reason. Settings live in
 `config/default.yaml`; this file says which of them are primary and
