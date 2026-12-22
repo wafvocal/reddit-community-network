@@ -76,15 +76,16 @@ def main():
                     continue
             size = path.stat().st_size
             expected = entry.get("bytes")
-            rows = entry.get("rows")
-            if rows is not None:
+            expected_rows = entry.get("rows")
+            if expected_rows is not None:
                 # Rebuilt files are checked by row count, because their
                 # bytes depend on the library version that wrote them.
                 got = pl.scan_parquet(path).select(pl.len()).collect()
-                if got.item() != rows:
+                if got.item() != expected_rows:
                     problems.append(
                         f"{month} {kind}: {got.item()} rows, expected "
-                        f"{rows}; rebuild it with scripts/rebuild_month.py"
+                        f"{expected_rows}; rebuild it with "
+                        "scripts/rebuild_month.py"
                     )
             elif expected is not None and size != expected:
                 problems.append(
