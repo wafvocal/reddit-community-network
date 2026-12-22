@@ -47,10 +47,16 @@ def main():
         for kind, entry in kinds.items():
             path = OUT / f"{kind}_{month}.parquet"
             if not path.exists():
-                got = gdown.download(id=entry["id"], output=str(path),
-                                     quiet=False)
+                try:
+                    got = gdown.download(id=entry["id"], output=str(path),
+                                         quiet=False)
+                except Exception as error:  # gdown raises on private files
+                    got = None
+                    reason = str(error).splitlines()[0]
+                else:
+                    reason = "no file returned"
                 if got is None:
-                    problems.append(f"{month} {kind}: download failed")
+                    problems.append(f"{month} {kind}: {reason}")
                     continue
             size = path.stat().st_size
             expected = entry.get("bytes")
