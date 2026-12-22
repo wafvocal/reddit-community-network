@@ -1,103 +1,25 @@
 day,phase,task,hours,output
-1,0 Setup and data,"Create venv, install, pin requirements.txt",1.5,requirements.txt
-1,0 Setup and data,Add pre-commit with ruff and nbstripout,1.0,.pre-commit-config.yaml
-1,0 Setup and data,Run download_data.py (route A); ask for missing months,1.0,download running
-1,0 Setup and data,Read docs/audit and the plan; list open questions,1.5,notes
-1,0 Setup and data,Fetch the v0 member list and archive it under data/reference,1.0,data/reference/
-2,0 Setup and data,"Loader for route-A Parquet into typed monthly tables",3.0,redditnet/extract.py
-2,0 Setup and data,Unit tests for the loader on synthetic Parquet,2.0,tests/test_extract.py
-2,0 Setup and data,Write the download guide into the README,1.0,README Data section
-3,0 Setup and data,Check MANIFEST.csv sizes and hashes,1.0,data/manifest.csv
-3,0 Setup and data,Monthly activity counts per subreddit,1.0,results/subreddit_month.csv
-3,0 Setup and data,"Compare the v0 member list with activity inside the 500",2.0,results/universe_check.csv
-3,0 Setup and data,"Draft the datasheet (source, period, fields, gaps)",2.0,docs/datasheet.md
-4,0 Setup and data,"Write typed interim Parquet per month",1.0,interim/*.parquet
-4,0 Setup and data,Salted-hash pseudonymisation of authors,1.5,redditnet/privacy.py
-4,0 Setup and data,"Coverage checks per month against v0 printed counts",2.5,results/coverage.csv
-4,0 Setup and data,Row counts and hashes for every stage,1.0,results/manifest.json
-5,0 Setup and data,Aggregate author x subreddit x month,2.0,processed/interactions.parquet
-5,0 Setup and data,Tests for aggregation and joins,1.5,tests/test_aggregate.py
-5,0 Setup and data,Reconcile new counts with v0 counts,1.5,results/reconcile_v0.csv
-5,0 Setup and data,"Commit, push, CI green",1.0,CI badge
-6,1 Filtering,"Compile the named-bot list (known utility bots, ModTeam)",2.0,data/reference/bots.csv
-6,1 Filtering,Name and behaviour rules for bots,1.5,redditnet/bots.py
-6,1 Filtering,Manually check 200 sampled high-activity accounts,2.5,results/bot_audit.csv
-7,1 Filtering,Inactivity threshold and the sensitivity sets,2.0,redditnet/filters.py
-7,1 Filtering,Discrete power-law fit with LR tests,2.5,redditnet/tails.py
-7,1 Filtering,Gini with bootstrap CI,1.5,results/inequality.csv
-8,1 Filtering,Figures: activity CCDF and Lorenz curve,2.5,"fig02, fig03"
-8,1 Filtering,Finish the chart theme and its render tests,2.0,redditnet/viz.py
-8,1 Filtering,"GATE 1: clean-kernel run, counts match the manifest",1.5,Gate 1 passed
-9,2 Network,Sparse incidence matrices (binary and count),2.0,redditnet/network.py
-9,2 Network,"Co-membership projection and weights (cosine, PMI)",2.5,projection
-9,2 Network,Tests for the projection,1.5,tests/test_network.py
-10,2 Network,BiCM probabilities and SDSM p-values,3.0,redditnet/backbone.py
-10,2 Network,FDR control (Benjamini-Hochberg),1.0,backbone
-10,2 Network,SDSM tests on toy bipartite graphs,2.0,tests/test_backbone.py
-11,2 Network,Validate SDSM on a small sample against a reference implementation,3.0,results/sdsm_check.csv
-11,2 Network,Noise-corrected backbone,2.0,backbone
-11,2 Network,Run the corrected disparity filter,1.0,backbone
-12,2 Network,Projection x backbone grid and summary table,3.0,results/backbone_grid.csv
-12,2 Network,Figure: backbone grid small multiples,3.0,fig04
-13,2 Network,Leiden with a resolution sweep,2.0,redditnet/communities.py
-13,2 Network,100 seeds and a consensus partition,2.0,partition
-13,2 Network,"Stability across seeds (NMI, ARI)",2.0,results/stability.csv
-14,2 Network,Degree-preserving null: modularity z-scores,3.0,results/null_models.csv
-14,2 Network,Clustering coefficient (unweighted and Barrat) against the null,3.0,results/clustering.csv
-15,2 Network,Characterise communities; participation-coefficient roles,4.0,results/communities.csv
-15,2 Network,Compare with Olson and Neal (2015),2.0,notes
-16,2 Network,Monthly networks and community alignment,4.0,results/monthly.csv
-16,2 Network,Figure: community flow across months,2.0,fig07
-17,2 Network,"Sensitivity runs (top 2%, inactivity cut, binary vs count)",3.0,results/sensitivity.csv
-17,2 Network,Robustness table,3.0,table
-18,2 Network,Figure: community-ordered co-membership matrix,3.0,fig05
-18,2 Network,Figure: community meta-graph,3.0,fig06
-19,2 Network,"Figure: backbone node-link map, top-k labels",3.0,fig01
-19,2 Network,Bridge subreddits: betweenness with bootstrap CIs,3.0,fig08
-20,2 Network,Network notebook section runs clean; results notes,4.0,main.ipynb s.5
-20,2 Network,Buffer,2.0,
-21,3 Segmentation,User features incl. community diversity,3.0,redditnet/segments.py
-21,3 Segmentation,Feature correlation check,1.5,results/feature_corr.csv
-21,3 Segmentation,Tests for features,1.5,tests/test_segments.py
-22,3 Segmentation,"K scan 2-10: silhouette (sampled), CH, DB, gap statistic incl. k=1",6.0,results/k_scan.csv
-23,3 Segmentation,Bootstrap stability (Jaccard per cluster),3.0,results/cluster_stability.csv
-23,3 Segmentation,Compare with GMM (BIC) and HDBSCAN,3.0,results/cluster_models.csv
-24,3 Segmentation,Profile and name the clusters; small-multiples figure,4.0,fig09
-24,3 Segmentation,Check whether types are discrete or a continuum,2.0,notes
-25,3 Segmentation,Segmentation section runs clean; results notes,4.0,main.ipynb s.6
-25,3 Segmentation,Buffer,2.0,
-26,4 Recommender,Temporal split Jan-Apr / May / Jun and the discovery target,3.0,redditnet/split.py
-26,4 Recommender,Leakage tests (no test month in training statistics),3.0,tests/test_split.py
-27,4 Recommender,"Metrics: HR, Recall, NDCG, MAP@10 over the full catalogue",3.0,redditnet/metrics.py
-27,4 Recommender,Coverage and novelty; metric tests,3.0,tests/test_metrics.py
-28,4 Recommender,"Baselines: random, popularity (train-only, seen excluded)",2.0,redditnet/recommenders.py
-28,4 Recommender,Item kNN,4.0,recommenders
-29,4 Recommender,EASE,3.0,recommenders
-29,4 Recommender,Implicit ALS,3.0,recommenders
-30,4 Recommender,Tune every model on May,6.0,results/tuning.csv
-31,4 Recommender,Final test on June,2.0,results/recsys_test.csv
-31,4 Recommender,Bootstrap CIs and paired tests,4.0,results/recsys_ci.csv
-32,4 Recommender,Results by user segment and activity level,3.0,results/recsys_segments.csv
-32,4 Recommender,Figure: model comparison dot plot with CIs,3.0,fig10
-33,4 Recommender,Recommender section runs clean; results notes,3.0,main.ipynb s.7
-33,4 Recommender,GATE 2: all figures and tables regenerate from code,3.0,Gate 2 passed
-34,5 Writing,Rewrite the README with results,3.0,README.md
-34,5 Writing,"Dockerfile, CITATION.cff, LICENSE",3.0,repo files
-35,5 Writing,"Paper outline, research questions, abstract draft",6.0,main.ipynb s.0-1
-36,5 Writing,Introduction and contributions,6.0,s.1
-37,5 Writing,Related work,6.0,s.2
-38,5 Writing,Data and ethics section,6.0,s.3
-39,5 Writing,"Methods: pipeline, backbone, communities",6.0,s.4
-40,5 Writing,Methods: segmentation and recommender evaluation,6.0,s.4
-41,5 Writing,Results: network,6.0,s.5
-42,5 Writing,Results: segmentation and recommender,6.0,s.6-7
-43,5 Writing,Robustness and limitations,6.0,s.8
-44,5 Writing,Discussion and conclusion,6.0,s.9-10
-45,5 Writing,"Figure polish, captions and number audit",6.0,figures/
-46,5 Writing,"REFORMS checklist, humanizer pass, verify every DOI",4.0,docs/reforms.md
-46,5 Writing,GATE 3: send the draft to two readers,2.0,Gate 3
-47,6 Revision,Address reviewer comments,6.0,commits
-48,6 Revision,Address comments; rerun from a clean clone; export main.html,6.0,main.html
-49,6 Revision,"Final proofread, tag v1.0, release notes",4.0,v1.0
-49,6 Revision,Buffer,2.0,
-50,6 Revision,Buffer,6.0,
+1,1 Data and network,"Pin requirements.txt, add pre-commit (ruff, nbstripout)",0.5,requirements.txt
+1,1 Data and network,Run download_data.py (route A); check MANIFEST.csv,1.0,data/raw/route_a/MANIFEST.csv
+1,1 Data and network,"Loader: typed monthly tables, salted-hash authors, tests",1.0,redditnet/load.py
+1,1 Data and network,"Bot list and name rules, 50-account spot check, activity filters, top-2% flag",1.5,data/reference/bots.csv
+1,1 Data and network,"Heavy tails: discrete fit, LR tests, Gini with bootstrap CI, CCDF and Lorenz figure",1.0,fig01
+1,1 Data and network,"Binary projection, corrected disparity and noise-corrected backbones, tests",1.5,redditnet/network.py
+1,1 Data and network,"Leiden: 3 resolutions x 20 seeds, consensus, configuration-model null",1.5,results/communities.csv
+1,1 Data and network,Figures: community-ordered matrix and community meta-graph,0.5,"fig02, fig03"
+1,1 Data and network,AUDIT 1: code review; data-quality audit; methods grader; figure check,1.5,docs/audit/daily/day1.md
+2,2 Users and recommender,Fix the Critical and Major findings of audit 1,1.0,commits
+2,2 Users and recommender,"Segmentation: features, k scan (gap, silhouette, CH, DB), bootstrap Jaccard",2.0,results/k_scan.csv
+2,2 Users and recommender,Segment profile figure (dot-and-interval),0.5,fig04
+2,2 Users and recommender,"Month split, train-only statistics, leakage tests",1.5,redditnet/split.py
+2,2 Users and recommender,"Popularity, item kNN and EASE; tune on May",1.5,redditnet/recommenders.py
+2,2 Users and recommender,"Test on June: NDCG and Recall@10, coverage, bootstrap CIs, paired tests, forest plot",1.0,fig05
+2,2 Users and recommender,Sensitivity: rerun key results without the top 2%,1.0,results/sensitivity.csv
+2,2 Users and recommender,AUDIT 2: code review; leakage and statistics graders; claims check,1.5,docs/audit/daily/day2.md
+3,3 Report and release,Fix the Critical and Major findings of audit 2,1.0,commits
+3,3 Report and release,"main.ipynb report: abstract, question, data and ethics, methods, results, limitations",3.5,main.ipynb
+3,3 Report and release,"README results, limitations and ethics; CITATION.cff and LICENSE",1.0,README.md
+3,3 Report and release,Number audit (every number traced to results/) and humanizer pass,1.0,docs/audit/numbers.md
+3,3 Report and release,AUDIT 3: two independent peer reviews; prose; organization; reproducibility,1.5,docs/audit/daily/day3.md
+3,3 Report and release,"Fix findings, rerun from a clean clone, export main.html, tag v1.0",1.0,v1.0
+3,3 Report and release,Buffer,1.0,
