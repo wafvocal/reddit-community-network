@@ -73,7 +73,8 @@ carry a direct label, never for text or thin lines.
 | 6 | Where users move next | validated gateway flows between communities, line width by movers |
 | 7 | Recommender comparison | forest plot of NDCG@10 against popularity and v0 |
 | 8 | Accuracy against discovery | Pareto line of NDCG@10 against cross-community share, lambda labelled |
-| 9 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
+| 9 | What drives joining | left: ablation, AUC with and without structure (dot and interval); right: mean absolute SHAP by feature, coloured by group |
+| 10 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
 
 Demo renders on simulated data are in [style/](style/): run
 `python scripts/style_demo.py`.
