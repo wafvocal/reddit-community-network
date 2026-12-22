@@ -2,6 +2,12 @@
 
     python scripts/download_data.py            # all months
     python scripts/download_data.py --month 2024-03
+    python scripts/download_data.py --from-folder D:/reddit/data
+
+With ``--from-folder``, files named ``comments_YYYY-MM.parquet`` and
+``submissions_YYYY-MM.parquet`` are copied from a local folder (for
+example the v0 working copy) instead of downloaded; a month missing
+there is still downloaded.
 
 Files go to data/raw/route_a/. Each file's size is checked against
 data/sources.yaml where it is known, and its SHA-256 is recorded in
@@ -13,6 +19,7 @@ import argparse
 import csv
 import datetime as dt
 import hashlib
+import shutil
 from pathlib import Path
 
 import yaml
@@ -36,6 +43,8 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--month", help="one month, e.g. 2024-03")
+    parser.add_argument("--from-folder", type=Path,
+                        help="copy matching files from this folder")
     args = parser.parse_args()
 
     sources = yaml.safe_load(SOURCES.read_text(encoding="utf-8"))
@@ -46,6 +55,10 @@ def main():
             continue
         for kind, entry in kinds.items():
             path = OUT / f"{kind}_{month}.parquet"
+            local = (args.from_folder / path.name
+                     if args.from_folder else None)
+            if not path.exists() and local is not None and local.exists():
+                shutil.copy2(local, path)
             if not path.exists():
                 try:
                     got = gdown.download(id=entry["id"], output=str(path),
