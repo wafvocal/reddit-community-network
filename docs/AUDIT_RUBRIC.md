@@ -1,6 +1,6 @@
 # Daily audits and graders
 
-Each of the three days ends with a 1.5-hour audit. Work is graded on
+Each of the five working days ends with an audit. Work is graded on
 eight dimensions by named skills and agents (Claude Code), each
 working from the day's diff and outputs, not from the author's summary.
 A day closes only when no dimension scores below 4 and no Critical
@@ -36,11 +36,16 @@ reviewer would reject or ask for a redo; **Minor** = clarity, style.
 
 ## What each day's audit covers
 
-| Day | Dimensions graded | Extra check |
+| Day | Dimensions graded | Checks that must pass |
 |---|---|---|
-| 1 | 1, 2, 3, 4, 6 | the backbone keeps strong edges (unit test); Leiden modularity beats the null |
-| 2 | 1, 3, 4, 5, 6 | leakage test: no June interaction reaches training statistics; recommenders beat popularity or the report says so |
-| 3 | all eight | two independent reviews; every number in the report traced to `results/`; rerun from a clean clone |
+| 1 | 1, 2, 3, 4, 6 | every month's row and user counts are in range after the May fix; BiCM expected degrees match observed degrees; p-values agree with an exact check on 200 pairs near the cut-off; backbone density reported |
+| 2 | 1, 3, 4, 6 | consensus partition beats the configuration-model null; Infomap rule applied as written; monthly ARI compared with the split-half floor |
+| 3 | 1, 3, 4, 5, 6 | leakage tests pass (no June interaction and no pooled file reaches training); every model reported with paired CIs and Holm correction; k chosen by the written rule |
+| 4 | 1, 3, 4, 5, 6, 7 | re-ranking lambda chosen on May by the rule; embedding agreement tested against 1,000 permutations; only topical axes; every reported number is in `results/` |
+| 5 | all eight | two independent reviews; every number in the report traced to `results/`; rerun from a clean clone; the explorer holds no user-level data |
+
+Any change to a primary choice is logged in the Deviations section of
+[ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) before the audit closes.
 
 ## Prompt for an agent grader
 
