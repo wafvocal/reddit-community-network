@@ -201,8 +201,8 @@ Top issues, in order of impact:
 - Problem: `silhouette_score` runs on 1.37M points, which is O(n²). `n_init="auto"` gives one k-means++ init in sklearn ≥ 1.4 (CONFIRMED by the library docs). There is no stability analysis.
 - Fix:
   ```python
-  KMeans(k, n_init=20, random_state=s)                              # or MiniBatchKMeans
-  silhouette_score(X, lab, sample_size=50_000, random_state=s)      # repeat 20x
+  KMeans(k, n_init=20, random_state=s)  # or MiniBatchKMeans
+  silhouette_score(X, lab, sample_size=50_000, random_state=s)  # repeat 20x
   ```
   Measure stability by fitting on 80% subsamples × 50 and computing pairwise ARI, plus per-cluster Jaccard (Hennig 2007 `clusterboot` logic).
 - Validation: mean ARI > 0.8 and per-cluster Jaccard > 0.75, or say that the clusters are unstable.
@@ -258,8 +258,11 @@ Top issues, in order of impact:
 - Problem: the only comparison is popularity. Item-item uses all 500 neighbours, no shrinkage, no validation set, and one seed.
 - Fix: compare random, popularity, ItemKNN (cosine and Jaccard; neighbourhood k and shrink tuned), RP3beta, EASE^R (Steck 2019), iALS (Hu, Koren & Volinsky 2008; the `implicit` library) and BPR. Tune each with Optuna on the validation month, with an equal budget per model. With 500 items, EASE is cheap:
   ```python
-  G = (X.T @ X).toarray().astype(float); G[np.diag_indices(500)] += lam
-  P = np.linalg.inv(G); B = -P / np.diag(P); np.fill_diagonal(B, 0)
+  G = (X.T @ X).toarray().astype(float)
+  G[np.diag_indices(500)] += lam
+  P = np.linalg.inv(G)
+  B = -P / np.diag(P)
+  np.fill_diagonal(B, 0)
   scores = X_u @ B
   ```
   Test the models with a paired Wilcoxon test or paired bootstrap over users and a Holm correction. Following Ferrari Dacrema et al. (2019), report the tuned simple baselines.
@@ -286,7 +289,7 @@ Top issues, in order of impact:
 - Why it matters: the 8,455-edge backbone, the 6 Louvain "tribes", Q=0.2502, the betweenness "gatekeepers" and the clustering coefficient are all computed on noise edges. The semantically incoherent tribes are consistent with this: r/freeebooks sits with r/algotrading, r/nft and r/recipes, and r/humor with r/metal and r/softwaregore (PLAUSIBLE that the bug causes it).
 - Fix:
   ```python
-  alpha_ij = np.power(1.0 - p_ij, k_i - 1)   # Serrano p-value
+  alpha_ij = np.power(1.0 - p_ij, k_i - 1)  # Serrano p-value
   mask = (k_i > 1) & (alpha_ij < alpha)
   ```
   Keep the OR symmetrisation (significant for either endpoint), but say so explicitly. Better, use a maintained implementation such as `netbone` (Python) or `backbone` (R, Neal) and compare results.

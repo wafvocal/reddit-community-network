@@ -116,88 +116,182 @@ import argparse, hashlib, json, os, re, time
 from multiprocessing import Pool
 import zstandard as zstd
 import pyarrow as pa, pyarrow.parquet as pq
+
 try:
-    import orjson; loads = orjson.loads
+    import orjson
+
+    loads = orjson.loads
 except ImportError:
     loads = json.loads
 
-SUB_RE = re.compile(rb'"subreddit":\s*"([^"\\]+)"')          # exact key; not subreddit_id / _type
-FIELDS = {"RC": ["id", "author", "subreddit", "created_utc", "score", "link_id", "parent_id"],
-          "RS": ["id", "author", "subreddit", "created_utc", "score", "num_comments"]}
+SUB_RE = re.compile(
+    rb'"subreddit":\s*"([^"\\]+)"'
+)  # exact key; not subreddit_id / _type
+FIELDS = {
+    "RC": [
+        "id",
+        "author",
+        "subreddit",
+        "created_utc",
+        "score",
+        "link_id",
+        "parent_id",
+    ],
+    "RS": [
+        "id",
+        "author",
+        "subreddit",
+        "created_utc",
+        "score",
+        "num_comments",
+    ],
+}
 INT_COLS = {"created_utc", "score", "num_comments"}
+
 
 def iter_lines(path):
     with open(path, "rb") as fh:
-        reader = zstd.ZstdDecompressor(max_window_size=2**31).stream_reader(fh, read_size=2**24)
+        reader = zstd.ZstdDecompressor(max_window_size=2**31).stream_reader(
+            fh, read_size=2**24
+        )
         buf = b""
         while True:
-            chunk = reader.read(2**26)          # bytes; split on b"\n" so UTF-8 is never cut mid-char
+            chunk = reader.read(
+                2**26
+            )  # bytes; split on b"\n" so UTF-8 is never cut mid-char
             if not chunk:
                 break
             lines = (buf + chunk).split(b"\n")
             buf = lines.pop()
-            yield lines, fh.tell()              # (list of raw lines, compressed bytes read so far)
+            yield (
+                lines,
+                fh.tell(),
+            )  # (list of raw lines, compressed bytes read so far)
         if buf:
             yield [buf], fh.tell()
 
+
 def work(args):
     path, subs, out_dir, max_lines = args
-    kind = os.path.basename(path)[:2]                      # "RC" or "RS"
-    cols = FIELDS[kind]; rows = {c: [] for c in cols}
-    n = n_pre = n_keep = n_err = n_missing = 0; t0 = time.time()
-    tmp = os.path.join(out_dir, os.path.basename(path).replace(".zst", ".parquet.tmp"))
+    kind = os.path.basename(path)[:2]  # "RC" or "RS"
+    cols = FIELDS[kind]
+    rows = {c: [] for c in cols}
+    n = n_pre = n_keep = n_err = n_missing = 0
+    t0 = time.time()
+    tmp = os.path.join(
+        out_dir, os.path.basename(path).replace(".zst", ".parquet.tmp")
+    )
     writer = None
+
     def flush():
         nonlocal writer, rows
-        if not rows[cols[0]]: return
-        tbl = pa.table(rows, schema=pa.schema([(c, pa.int64() if c in INT_COLS else pa.string()) for c in cols]))
-        writer = writer or pq.ParquetWriter(tmp, tbl.schema, compression="zstd")
-        writer.write_table(tbl); rows = {c: [] for c in cols}
+        if not rows[cols[0]]:
+            return
+        tbl = pa.table(
+            rows,
+            schema=pa.schema(
+                [
+                    (c, pa.int64() if c in INT_COLS else pa.string())
+                    for c in cols
+                ]
+            ),
+        )
+        writer = writer or pq.ParquetWriter(
+            tmp, tbl.schema, compression="zstd"
+        )
+        writer.write_table(tbl)
+        rows = {c: [] for c in cols}
+
     for lines, pos in iter_lines(path):
         for line in lines:
-            if not line: continue
+            if not line:
+                continue
             n += 1
             m = SUB_RE.search(line)
-            if not m or m.group(1).decode("utf-8", "replace").lower() not in subs:
+            if (
+                not m
+                or m.group(1).decode("utf-8", "replace").lower() not in subs
+            ):
                 continue
             n_pre += 1
             try:
                 o = loads(line)
             except Exception:
-                n_err += 1; continue
+                n_err += 1
+                continue
             if str(o.get("subreddit", "")).lower() not in subs:
                 continue
             for c in cols:
                 v = o.get(c)
-                if v is None and c in ("author", "created_utc"): n_missing += 1
-                if c == "created_utc" and v is not None: v = int(float(v))
-                if c in ("score", "num_comments") and v is not None: v = int(v)
+                if v is None and c in ("author", "created_utc"):
+                    n_missing += 1
+                if c == "created_utc" and v is not None:
+                    v = int(float(v))
+                if c in ("score", "num_comments") and v is not None:
+                    v = int(v)
                 rows[c].append(v)
             n_keep += 1
-            if n_keep % 500_000 == 0: flush()
-        if max_lines and n >= max_lines: break
-        print(f"{os.path.basename(path)} {pos/1e9:,.1f} GB read, {n:,} lines, {n_keep:,} kept, {time.time()-t0:,.0f}s", flush=True)
+            if n_keep % 500_000 == 0:
+                flush()
+        if max_lines and n >= max_lines:
+            break
+        print(
+            f"{os.path.basename(path)} {pos / 1e9:,.1f} GB read, {n:,} lines, {n_keep:,} kept, {time.time() - t0:,.0f}s",
+            flush=True,
+        )
     flush()
-    if writer: writer.close(); os.replace(tmp, tmp[:-4])
-    return {"file": os.path.basename(path), "bytes": os.path.getsize(path), "lines": n,
-            "prefilter_hits": n_pre, "kept": n_keep, "json_errors": n_err,
-            "missing_author_or_time": n_missing, "seconds": round(time.time() - t0, 1)}
+    if writer:
+        writer.close()
+        os.replace(tmp, tmp[:-4])
+    return {
+        "file": os.path.basename(path),
+        "bytes": os.path.getsize(path),
+        "lines": n,
+        "prefilter_hits": n_pre,
+        "kept": n_keep,
+        "json_errors": n_err,
+        "missing_author_or_time": n_missing,
+        "seconds": round(time.time() - t0, 1),
+    }
 
-if __name__ == "__main__":                                  # required on Windows (spawn)
+
+if __name__ == "__main__":  # required on Windows (spawn)
     ap = argparse.ArgumentParser()
-    ap.add_argument("--input", required=True); ap.add_argument("--subs", required=True)
-    ap.add_argument("--out", required=True); ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--months", default="2024-01,2024-02,2024-03,2024-04,2024-05,2024-06")
-    ap.add_argument("--max-lines", type=int, default=0, help="benchmark: stop each file after N lines")
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--subs", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument(
+        "--months", default="2024-01,2024-02,2024-03,2024-04,2024-05,2024-06"
+    )
+    ap.add_argument(
+        "--max-lines",
+        type=int,
+        default=0,
+        help="benchmark: stop each file after N lines",
+    )
     a = ap.parse_args()
-    subs = {s.strip().lower().removeprefix("r/") for s in open(a.subs, encoding="utf-8") if s.strip()}
+    subs = {
+        s.strip().lower().removeprefix("r/")
+        for s in open(a.subs, encoding="utf-8")
+        if s.strip()
+    }
     want = {f"{k}_{m}.zst" for k in ("RC", "RS") for m in a.months.split(",")}
-    files = [os.path.join(r, f) for r, _, fs in os.walk(a.input) for f in fs if f in want]
-    files.sort(key=os.path.getsize, reverse=True)          # biggest first = better load balance
+    files = [
+        os.path.join(r, f)
+        for r, _, fs in os.walk(a.input)
+        for f in fs
+        if f in want
+    ]
+    files.sort(
+        key=os.path.getsize, reverse=True
+    )  # biggest first = better load balance
     os.makedirs(a.out, exist_ok=True)
     print(f"{len(subs)} subreddits, {len(files)} files")
     with Pool(a.procs) as p:
-        res = p.map(work, [(f, subs, a.out, a.max_lines) for f in files], chunksize=1)
+        res = p.map(
+            work, [(f, subs, a.out, a.max_lines) for f in files], chunksize=1
+        )
     with open(os.path.join(a.out, "extract_manifest.json"), "w") as fh:
         json.dump(res, fh, indent=2)
 ```

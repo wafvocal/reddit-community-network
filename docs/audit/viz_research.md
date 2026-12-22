@@ -111,8 +111,10 @@ from matplotlib import font_manager as fm
 
 FONT_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 for f in list(FONT_DIR.glob("*.ttf")) + list(FONT_DIR.glob("*.otf")):
-    fm.fontManager.addfont(str(f))          # in-memory only; re-run each session
-FAMILY = fm.FontProperties(fname=str(next(FONT_DIR.glob("Geist-Regular*")))).get_name()
+    fm.fontManager.addfont(str(f))  # in-memory only; re-run each session
+FAMILY = fm.FontProperties(
+    fname=str(next(FONT_DIR.glob("Geist-Regular*")))
+).get_name()
 ```
 - `fontManager.addfont` registers fonts for the session only; it does not persist in the cache.
 - `mathtext` does not follow `font.family`. Set `mathtext.fontset = "custom"` with `mathtext.rm/it/bf` pointing at the same family, or keep math to a minimum.
@@ -121,27 +123,65 @@ FAMILY = fm.FontProperties(fname=str(next(FONT_DIR.glob("Geist-Regular*")))).get
 ### D2. rcParams (house theme)
 ```python
 INK, MUTED, GRID, PAPER = "#191919", "#666666", "#e7e7e7", "#fcfcfa"
-mpl.rcParams.update({
-    "font.family": FAMILY, "font.size": 9,             # base 9 pt at print size
-    "axes.titlesize": 12, "axes.titleweight": "bold", "axes.titlelocation": "left",
-    "axes.labelsize": 9, "axes.labelcolor": MUTED, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5,
-    "text.color": INK, "xtick.color": MUTED, "ytick.color": MUTED,
-    "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER,
-    "axes.edgecolor": MUTED, "axes.linewidth": 0.6,
-    "axes.spines.top": False, "axes.spines.right": False,   # also drop left spine on y-grid charts
-    "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.6,
-    "axes.axisbelow": True, "xtick.major.size": 3, "ytick.major.size": 0,
-    "xtick.major.width": 0.6, "ytick.major.pad": 4,
-    "axes.prop_cycle": mpl.cycler(color=["#1b64be", "#f47230", "#0f8f7a", "#e892c2",
-                                         "#8fd0f5", "#3b2f2f", "#f2cd4a"]),
-    "lines.linewidth": 1.8, "lines.markersize": 4.5, "patch.linewidth": 0,
-    "legend.frameon": False, "legend.fontsize": 8.5, "legend.title_fontsize": 8.5,
-    "axes.xmargin": 0.02, "axes.ymargin": 0.05,
-    "figure.dpi": 150, "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.08,
-    "svg.fonttype": "none",       # editable text in SVG (needs font on viewer); use "path" for portability
-    "pdf.fonttype": 42, "ps.fonttype": 42,   # embed TrueType, selectable text
-    "image.cmap": "cividis",
-})
+mpl.rcParams.update(
+    {
+        "font.family": FAMILY,
+        "font.size": 9,  # base 9 pt at print size
+        "axes.titlesize": 12,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.labelsize": 9,
+        "axes.labelcolor": MUTED,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "text.color": INK,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "figure.facecolor": PAPER,
+        "axes.facecolor": PAPER,
+        "savefig.facecolor": PAPER,
+        "axes.edgecolor": MUTED,
+        "axes.linewidth": 0.6,
+        "axes.spines.top": False,
+        "axes.spines.right": False,  # also drop left spine on y-grid charts
+        "axes.grid": True,
+        "axes.grid.axis": "y",
+        "grid.color": GRID,
+        "grid.linewidth": 0.6,
+        "axes.axisbelow": True,
+        "xtick.major.size": 3,
+        "ytick.major.size": 0,
+        "xtick.major.width": 0.6,
+        "ytick.major.pad": 4,
+        "axes.prop_cycle": mpl.cycler(
+            color=[
+                "#1b64be",
+                "#f47230",
+                "#0f8f7a",
+                "#e892c2",
+                "#8fd0f5",
+                "#3b2f2f",
+                "#f2cd4a",
+            ]
+        ),
+        "lines.linewidth": 1.8,
+        "lines.markersize": 4.5,
+        "patch.linewidth": 0,
+        "legend.frameon": False,
+        "legend.fontsize": 8.5,
+        "legend.title_fontsize": 8.5,
+        "axes.xmargin": 0.02,
+        "axes.ymargin": 0.05,
+        "figure.dpi": 150,
+        "savefig.dpi": 300,
+        "savefig.bbox": "tight",
+        "savefig.pad_inches": 0.08,
+        "svg.fonttype": "none",  # editable text in SVG (needs font on viewer); use "path" for portability
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,  # embed TrueType, selectable text
+        "image.cmap": "cividis",
+    }
+)
 ```
 Helpers to write once and reuse:
 - `title_block(fig, title, subtitle)`: `fig.text` at x = left axes edge, bold title, subtitle in MUTED, regular weight.
