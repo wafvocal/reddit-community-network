@@ -59,7 +59,7 @@ def main():
                         help="repack tasks; default keeps listed days")
     args = parser.parse_args()
 
-    with open(DOCS / "schedule_tasks.csv", encoding="utf-8") as handle:
+    with (DOCS / "schedule_tasks.csv").open(encoding="utf-8") as handle:
         tasks = list(csv.DictReader(handle))
     if args.hours_per_day:
         tasks = repack(tasks, args.hours_per_day)
@@ -68,8 +68,8 @@ def main():
     calendar = working_days(dt.date.fromisoformat(args.start))
     dates = [next(calendar) for _ in range(n_days)]
 
-    with open(DOCS / "schedule.csv", "w", newline="",
-              encoding="utf-8") as handle:
+    with (DOCS / "schedule.csv").open("w", newline="",
+                                       encoding="utf-8") as handle:
         out = csv.writer(handle)
         out.writerow(["day", "date", "phase", "task", "hours", "output",
                       "done"])

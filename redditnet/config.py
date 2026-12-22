@@ -15,5 +15,5 @@ def load(path=DEFAULT):
     path : str or Path
         YAML file to read. Defaults to ``config/default.yaml``.
     """
-    with open(path, encoding="utf-8") as handle:
+    with Path(path).open(encoding="utf-8") as handle:
         return yaml.safe_load(handle)

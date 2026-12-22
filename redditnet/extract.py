@@ -51,15 +51,16 @@ def parse_name(path):
 def iter_records(path):
     """Yield decoded JSON lines from a .zst dump, or None if unparsable."""
     decompressor = zstandard.ZstdDecompressor(max_window_size=2**31)
-    with open(path, "rb") as raw:
-        with decompressor.stream_reader(raw, read_size=2**24) as reader:
-            text = io.TextIOWrapper(reader, encoding="utf-8",
-                                    errors="replace")
-            for line in text:
-                try:
-                    yield orjson.loads(line)
-                except orjson.JSONDecodeError:
-                    yield None
+    with (
+        Path(path).open("rb") as raw,
+        decompressor.stream_reader(raw, read_size=2**24) as reader,
+    ):
+        text = io.TextIOWrapper(reader, encoding="utf-8", errors="replace")
+        for line in text:
+            try:
+                yield orjson.loads(line)
+            except orjson.JSONDecodeError:
+                yield None
 
 
 def extract(path, out_path, subreddits=None, chunk_rows=2_000_000,
@@ -120,7 +121,7 @@ def extract(path, out_path, subreddits=None, chunk_rows=2_000_000,
     if not count_only:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         frame = pl.concat(parts) if parts else pl.DataFrame(
-            schema={**{n: pl.Utf8 for n in FIELDS},
+            schema={**dict.fromkeys(FIELDS, pl.Utf8),
                     "created_utc": pl.Int64, "kind": pl.Utf8,
                     "month": pl.Utf8})
         frame.write_parquet(out_path, compression="zstd")

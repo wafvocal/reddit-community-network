@@ -32,7 +32,7 @@ OUT = ROOT / "data" / "raw" / "route_a"
 def sha256(path, chunk=2**20):
     """Return the SHA-256 hex digest of a file."""
     digest = hashlib.sha256()
-    with open(path, "rb") as handle:
+    with Path(path).open("rb") as handle:
         while block := handle.read(chunk):
             digest.update(block)
     return digest.hexdigest()
@@ -79,8 +79,8 @@ def main():
             rows.append([month, kind, path.name, size, sha256(path),
                          dt.date.today().isoformat()])
 
-    with open(OUT / "MANIFEST.csv", "w", newline="",
-              encoding="utf-8") as handle:
+    with (OUT / "MANIFEST.csv").open("w", newline="",
+                                    encoding="utf-8") as handle:
         out = csv.writer(handle)
         out.writerow(["month", "kind", "file", "bytes", "sha256",
                       "downloaded"])

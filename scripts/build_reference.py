@@ -1,4 +1,4 @@
-"""Build data/reference/universe_v0.csv from the v0 member list.
+r"""Build data/reference/universe_v0.csv from the v0 member list.
 
 The v0 list (archive/v0-baseline/data/Top500.csv) was scraped from a
 ranking of subreddits by members, with values such as "58M\\n members".
@@ -19,11 +19,11 @@ SCALE = {"": 1, "K": 1_000, "M": 1_000_000}
 
 
 def members(text):
-    """Parse '58M\\n members' or '950K members' into an integer."""
+    r"""Parse '58M\\n members' or '950K members' into an integer."""
     match = re.match(r"\s*([\d.]+)\s*([KM]?)", text)
     if match is None:
         raise ValueError(f"cannot read member count: {text!r}")
-    return int(round(float(match.group(1)) * SCALE[match.group(2)]))
+    return round(float(match.group(1)) * SCALE[match.group(2)])
 
 
 def main():
