@@ -40,8 +40,8 @@ reviewer would reject or ask for a redo; **Minor** = clarity, style.
 |---|---|---|
 | 1 | 1, 2, 3, 4, 6 | every month's row and user counts are in range after the May fix; BiCM expected degrees match observed degrees; p-values agree with an exact check on 200 pairs near the cut-off; backbone density reported |
 | 2 | 1, 3, 4, 6 | consensus partition beats the configuration-model null; monthly ARI compared with the split-half floor; every origin month's backbones use no later month |
-| 3 | 1, 3, 4, 5, 6 | the v0 inverted backbone ranks last in the prediction test; Holm-corrected paired intervals reported; every gateway edge has at least 20 movers and passes BH; no month after t is read |
-| 4 | all eight | leakage tests pass; lambda chosen on May by the rule; two independent reviews; every number in the report traced to `results/`; rerun from a clean clone |
+| 3 | 1, 3, 4, 5, 6 | the v0 inverted backbone ranks last in the prediction test; Holm-corrected paired intervals reported; every gateway edge has at least 20 movers and passes BH; no month after t is read; join-model features use only months up to t and test users never appear in training |
+| 4 | all eight | leakage tests pass; SHAP reported by group and described as association, not cause; lambda chosen on May by the rule; two independent reviews; every number in the report traced to `results/`; rerun from a clean clone |
 
 Any change to a primary choice is logged in the Deviations section of
 [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) before the audit closes.
