@@ -30,6 +30,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Design for an interpretable join-prediction model (LightGBM with a
   structure ablation and SHAP); plan tagged `analysis-plan-v3`.
 - CITATION.cff and this changelog.
+- MIT licence for the code and documentation (not the data or the v0
+  notebooks).
 
 ### Changed
 - Code follows PEP 8 at 79 characters, with numpy-style docstrings
