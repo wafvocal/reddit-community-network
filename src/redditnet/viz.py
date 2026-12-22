@@ -223,7 +223,9 @@ def save(fig, name, folder="figures", alt=None):
     for ext in ("png", "svg", "pdf"):
         fig.savefig(out / f"{name}.{ext}")
     if alt:
-        (out / f"{name}.alt.txt").write_text(alt, encoding="utf-8")
+        (out / f"{name}.alt.txt").write_text(
+            alt.rstrip() + "\n", encoding="utf-8"
+        )
     return fig
 
 
