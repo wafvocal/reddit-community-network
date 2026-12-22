@@ -20,7 +20,9 @@ universe:
   size: 500
 
 users:
-  pseudonymise: true        # salted SHA-256 of author, salt from env REDDITNET_SALT
+  # Authors are replaced by a salted SHA-256; the salt comes from the
+  # REDDITNET_SALT environment variable and is never committed.
+  pseudonymise: true
   excluded_authors: ["[deleted]", "AutoModerator"]
   bot_list: data/reference/bots.csv
   bot_name_patterns: ["bot$", "-bot$", "_bot$", "-modteam$", "^modteam"]
