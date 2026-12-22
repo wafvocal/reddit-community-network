@@ -1,4 +1,6 @@
 # Run `pre-commit install` once; these checks then run on every commit.
+# The v0 archive is kept byte for byte, so no hook touches it.
+exclude: ^archive/
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8
