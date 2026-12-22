@@ -65,19 +65,20 @@ carry a direct label, never for text or thin lines.
 
 | # | Figure | Form |
 |---|---|---|
-| 1 | Activity is heavy-tailed | log-log CCDF, fit drawn from x_min only |
-| 2 | Activity is unequal | Lorenz curves with Gini and its CI |
-| 3 | The backbone choice matters (or not) | small multiples across backbones and alpha |
-| 4 | Communities and their links | community meta-graph, every node labelled |
-| 5 | Co-membership is block-structured | community-ordered matrix (`house_seq`) |
-| 6 | Where the big subreddits sit | overview node-link, faint edges, top 15 labelled |
-| 7 | Communities are stable | ARI heatmap across seeds; alluvial across months |
-| 8 | What each community is about | dot strips of top subreddits, one panel each |
-| 9 | User segments differ on breadth | dot-and-interval grid of feature z-scores |
-| 10 | Choosing k | silhouette and bootstrap Jaccard against k |
-| 11 | Recommender comparison | forest plot against the v0 baseline |
-| 12 | Recall across cutoffs | Recall@k lines, CI ribbons, end labels |
-| 13 | Popularity bias | exposure Lorenz curves per model |
+| 1 | Activity is heavy-tailed and unequal | CCDF (fit drawn from x_min only) beside a Lorenz curve with Gini and its CI |
+| 2 | Co-membership is block-structured | community-ordered matrix of log-lift (`house_seq`) |
+| 3 | Communities and their links | community meta-graph, every node labelled |
+| 4 | Which subreddits bridge communities | role plane: participation coefficient against within-community z |
+| 5 | Communities over six months | alluvial chart aligned to the pooled partition |
+| 6 | Conclusions under other backbones | small multiples: BiCM, noise-corrected, disparity |
+| 7 | User participation types | dot-and-interval grid of feature z-scores, or a continuum plot |
+| 8 | Recommender comparison | forest plot of NDCG@10 against popularity and v0 |
+| 9 | Accuracy against discovery | Pareto line of NDCG@10 against cross-community share, lambda labelled |
+| 10 | What the embeddings see | subreddits on two topical axes, permutation band shaded |
+| 11 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
+
+The interactive explorer (explorer/index.html) uses the same palette
+and shows only subreddit-level aggregates.
 
 Demo renders on simulated data are in [style/](style/): run
 `python scripts/style_demo.py`.
