@@ -1,0 +1,45 @@
+day,phase,task,hours,output
+1,1 Data and primary network,"Pin requirements, pre-commit install, smoke-test leidenalg, infomap, NEMtropy and implicit",0.75,requirements.txt
+1,1 Data and primary network,"Swap in the re-extracted May; check counts, MANIFEST and every month",0.5,data/MANIFEST.csv
+1,1 Data and primary network,"Loader: per-month aggregation, integer ids, salted hashes, tests",1.25,src/redditnet/load.py
+1,1 Data and primary network,"Bots: name rules, volume flag, 50-account check; flow table of rows kept",1.25,data/reference/bots.csv
+1,1 Data and primary network,Review the analysis plan after the May fix; log any deviation,0.5,docs/ANALYSIS_PLAN.md
+1,1 Data and primary network,"Binary incidence and chunked co-occurrence counts, tests",0.75,src/redditnet/network.py
+1,1 Data and primary network,"BiCM fit, log p-values, BH q = 0.05, log-lift weights, tests, NEMtropy subsample check",3.0,src/redditnet/backbone.py
+1,1 Data and primary network,"Heavy tails (discrete fit, LR tests) and Lorenz curve, one figure",0.75,fig01
+1,1 Data and primary network,AUDIT 1,0.75,docs/audit/daily/day1.md
+1,1 Data and primary network,Buffer,0.5,
+2,2 Communities and roles,Fix audit 1 findings,0.75,commits
+2,2 Communities and roles,Noise-corrected and disparity backbones on the same counts; comparison table,0.75,results/backbones.csv
+2,2 Communities and roles,"Leiden, 3 resolutions x 20 seeds, consensus, seed ARI",1.25,src/redditnet/communities.py
+2,2 Communities and roles,Infomap and the agreement matrix,0.75,results/agreement.csv
+2,2 Communities and roles,"Roles: participation coefficient and z, role-plane figure",1.0,fig04
+2,2 Communities and roles,"Six monthly networks, alignment to pooled, split-half floor",2.0,results/monthly.csv
+2,2 Communities and roles,Alluvial figure of communities across months,1.0,fig05
+2,2 Communities and roles,Community-ordered matrix and community meta-graph,0.75,"fig02, fig03"
+2,2 Communities and roles,AUDIT 2,1.5,docs/audit/daily/day2.md
+2,2 Communities and roles,Buffer,0.25,
+3,3 Users and recommenders,Fix audit 2 findings,0.75,commits
+3,3 Users and recommenders,"Split, train-only filters and partition, leakage tests",1.5,src/redditnet/split.py
+3,3 Users and recommenders,"Popularity, item kNN, EASE, RP3beta, implicit ALS; tune on May",2.5,src/redditnet/recommenders.py
+3,3 Users and recommenders,"June test: NDCG, Recall, coverage, bootstrap CIs, Holm, forest plot",1.25,fig08
+3,3 Users and recommenders,"Segmentation: k scan, gap statistic, bootstrap Jaccard, profile figure",2.5,fig07
+3,3 Users and recommenders,AUDIT 3,1.5,docs/audit/daily/day3.md
+4,4 Discovery and two lenses,Fix audit 3 findings,0.75,commits
+4,4 Discovery and two lenses,"Community-aware re-ranking, novelty and cross-community metrics, lambda on May",1.75,src/redditnet/rerank.py
+4,4 Discovery and two lenses,Pareto figure of accuracy against discovery on June,0.5,fig09
+4,4 Discovery and two lenses,"Embeddings (PPMI, SVD), agreement with log-lift, permutation null",1.5,src/redditnet/embeddings.py
+4,4 Discovery and two lenses,"Topical semantic axes with seed pairs, permutation null",1.0,fig10
+4,4 Discovery and two lenses,"Sensitivity runs: top 2%, comments only, activity cuts, April tuning",1.25,results/sensitivity.csv
+4,4 Discovery and two lenses,Robustness table and backbone small multiples,1.0,fig06
+4,4 Discovery and two lenses,Results registry: every number written to results/,0.75,results/registry.json
+4,4 Discovery and two lenses,AUDIT 4,1.5,docs/audit/daily/day4.md
+5,5 Report and release,Fix audit 4 findings,0.75,commits
+5,5 Report and release,"main.ipynb report: abstract, questions, data and ethics, methods, results, limitations",3.0,main.ipynb
+5,5 Report and release,README results and LICENSE,0.75,README.md
+5,5 Report and release,Number audit and prose pass,1.0,docs/audit/numbers.md
+5,5 Report and release,"AUDIT 5: two independent reviews, clean-clone rerun, tag v1.0",1.75,v1.0
+5,5 Report and release,"Explorer: JSON from results/, single HTML page, privacy checks",2.5,explorer/index.html
+5,5 Report and release,Buffer,0.25,
+6,6 Buffer and v1.1,Buffer for overruns from days 1 to 5,3.0,
+6,6 Buffer and v1.1,"Explorer polish, release v1.1, CHANGELOG",2.0,v1.1
