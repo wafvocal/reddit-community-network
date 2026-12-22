@@ -68,7 +68,7 @@ def activity_figure(ccdf, actions, tails, title, source):
     right.annotate(
         f"Gini {tails['gini']:.3f}\n"
         f"(95% CI {tails['gini_low']:.3f} to {tails['gini_high']:.3f})",
-        (0.55, 0.12),
+        (0.03, 0.82),
         fontsize=8,
         color=viz.INK,
     )
