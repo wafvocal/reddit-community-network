@@ -1,0 +1,1 @@
+Dot plot with 95% intervals comparing five recommenders on NDCG@10 (simulated).

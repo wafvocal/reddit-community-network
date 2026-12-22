@@ -1,0 +1,1 @@
+Co-membership heatmap ordered by community, showing five diagonal blocks (simulated).

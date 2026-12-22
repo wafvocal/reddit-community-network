@@ -1,0 +1,1 @@
+Log-log CCDF of user activity with a power-law fit drawn from x_min (simulated).
