@@ -23,9 +23,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Integration review of the v1 additions, a novelty and value review
   and a repository-standards review.
 - Pre-registered analysis plan, tagged `analysis-plan-v1`.
-- Design for the BiCM-validated backbone, Infomap, node roles, monthly
-  networks, embeddings with topical axes, RP3beta, implicit ALS,
-  community-aware re-ranking and an interactive explorer.
+- Design for the BiCM-validated backbone, node roles, monthly networks,
+  a time-split test of five backbone methods on next-month joins,
+  null-model-validated gateway subreddits, RP3beta and a gateway-aware
+  re-ranking; analysis plan amended and tagged `analysis-plan-v2`.
 - CITATION.cff and this changelog.
 
 ### Changed
@@ -34,7 +35,8 @@ follow [Semantic Versioning](https://semver.org/).
 - The package moved to a `src/` layout.
 - The README now covers value, novelty, questions, approach, data and
   ethics, reproduction and known limitations.
-- The schedule is 55 hours over five days and a half-day.
+- The schedule is 40 hours over four days. Infomap, embeddings,
+  implicit ALS, user segmentation and the explorer moved to v2.
 
 ### Fixed
 - The disparity filter used 1 - (1 - p)^(k - 1) as its p-value and so
