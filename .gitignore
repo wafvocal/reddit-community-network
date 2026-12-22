@@ -28,3 +28,5 @@ Thumbs.db
 
 # Secrets
 .env
+!results/*.csv
+!results/*.json
