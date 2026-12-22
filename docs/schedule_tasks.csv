@@ -1,13 +1,13 @@
 day,phase,task,hours,output
 1,1 Data and primary backbone,"Pin requirements, pre-commit install, smoke-test leidenalg and NEMtropy",0.5,requirements.txt
-1,1 Data and primary backbone,"Swap in the re-extracted May; check counts, MANIFEST and every month",0.5,data/MANIFEST.csv
+1,1 Data and primary backbone,"Check MANIFEST and every month's counts (May is already rebuilt)",0.25,data/MANIFEST.csv
 1,1 Data and primary backbone,"Loader: per-month aggregation, integer ids, salted hashes, tests",1.25,src/redditnet/load.py
 1,1 Data and primary backbone,"Bots: name rules, volume flag, 50-account check; flow table of rows kept",1.25,data/reference/bots.csv
 1,1 Data and primary backbone,"Binary incidence and co-occurrence counts, pooled and per month, tests",1.0,src/redditnet/network.py
 1,1 Data and primary backbone,"BiCM fit, log p-values, BH q = 0.05, log-lift weights, tests, NEMtropy check",3.0,src/redditnet/backbone.py
 1,1 Data and primary backbone,"Heavy tails (discrete fit, LR tests) and Lorenz curve, one figure",0.75,fig01
 1,1 Data and primary backbone,AUDIT 1,1.25,docs/audit/daily/day1.md
-1,1 Data and primary backbone,Buffer,0.5,
+1,1 Data and primary backbone,Buffer,0.75,
 2,2 Structure and comparison backbones,Fix audit 1 findings,0.75,commits
 2,2 Structure and comparison backbones,"Noise-corrected, disparity, cosine and v0-inverted backbones on the same counts, tests",1.25,src/redditnet/backbone.py
 2,2 Structure and comparison backbones,"Leiden, 3 resolutions x 20 seeds, consensus, null model",1.25,src/redditnet/communities.py
