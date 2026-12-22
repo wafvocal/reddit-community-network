@@ -33,6 +33,20 @@ Every file's size and SHA-256 is in [data/MANIFEST.csv](../data/MANIFEST.csv);
 a copy that does not match is not the study's data. The March and April
 row counts match the v0 notebook output exactly.
 
+**May comments are rebuilt.** The v0 May comments file (on Drive and in
+v0 working copies) holds only the first 32,987,387 rows of the raw dump:
+it stops at 2024-05-25 02:20 UTC, so 25 to 31 May (9.26 million
+comments, 22% of the month) are missing. Rebuild the month from the raw
+dump with the same filters:
+
+```bash
+python scripts/rebuild_month.py --month 2024-05 --raw-dir RAW --kind comments
+```
+
+The rebuilt file has 42,244,296 rows from 4,439,510 users, in line with
+the other months, and is checked by row count. May submissions already
+matched the dump exactly (2,228,751 rows).
+
 What route A can and cannot support:
 
 - Supported: the user-subreddit network, communities, segmentation, and
