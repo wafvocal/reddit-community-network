@@ -1,0 +1,4 @@
+rule,accounts_in_rule,actions_in_rule,sampled,judged_bot_or_mod_account,judged_human,unclear,sample_actions_bot,sample_actions_human,sample_actions_unclear
+modteam,433,692064,12,12,0,0,15739,0,0
+known,3,285744,3,3,0,0,285744,0,0
+botname,1691,627987,35,10,10,15,7711,197,44
