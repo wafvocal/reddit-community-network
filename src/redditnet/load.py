@@ -12,6 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 
 KINDS = {"comments": "count_comments", "submissions": "count_posts"}
@@ -92,22 +93,47 @@ def get_salt():
     return salt
 
 
-def hash_names(names, salt):
-    """Return salted SHA-256 digests (hex) for a sequence of names."""
-    key = salt.encode("utf-8")
-    return [
-        hashlib.sha256(key + name.encode("utf-8")).hexdigest()
-        for name in names
-    ]
+def hash_names(names, salt, chunk=1_000_000):
+    """Return salted SHA-256 hashes, truncated to 64 bits, of names.
 
-
-def pseudonymise(frames, salt, universe):
-    """Replace author names and subreddit names by integer ids.
+    Sixty-four bits keep the chance of any collision among 14 million
+    names near 5 in a million, and an unsigned integer takes 8 bytes
+    instead of a 64-character string.
 
     Parameters
     ----------
-    frames : list of polars.DataFrame
-        Outputs of :func:`aggregate_month`, one per month.
+    names : sequence of str
+        Author names.
+    salt : str
+        Secret salt.
+    chunk : int
+        Names hashed per batch, to bound memory.
+
+    Returns
+    -------
+    numpy.ndarray
+        One ``uint64`` per name.
+    """
+    key = salt.encode("utf-8")
+    out = np.empty(len(names), dtype=np.uint64)
+    for start in range(0, len(names), chunk):
+        block = names[start : start + chunk]
+        out[start : start + len(block)] = [
+            int.from_bytes(
+                hashlib.sha256(key + n.encode("utf-8")).digest()[:8], "big"
+            )
+            for n in block
+        ]
+    return out
+
+
+def hash_month(frame, salt, universe):
+    """Replace names in one month by a 64-bit hash and a subreddit id.
+
+    Parameters
+    ----------
+    frame : polars.DataFrame
+        Output of :func:`aggregate_month` (bots already removed).
     salt : str
         Secret salt for the hashes.
     universe : polars.DataFrame
@@ -115,27 +141,57 @@ def pseudonymise(frames, salt, universe):
 
     Returns
     -------
+    polars.DataFrame
+        Columns ``author_hash``, ``sub_id``, ``month``, ``n_comments``
+        and ``n_posts``; no names.
+    """
+    names = frame.select("author").unique()
+    names = names.with_columns(
+        pl.Series(
+            "author_hash",
+            hash_names(names["author"].to_list(), salt),
+            dtype=pl.UInt64,
+        )
+    )
+    return (
+        frame.join(names, on="author", how="inner")
+        .join(universe, on="subreddit", how="inner")
+        .select("author_hash", "sub_id", "month", "n_comments", "n_posts")
+    )
+
+
+def assign_ids(hashed):
+    """Give every hash a stable integer id across all months.
+
+    Parameters
+    ----------
+    hashed : list of polars.DataFrame
+        Outputs of :func:`hash_month`.
+
+    Returns
+    -------
     interactions : polars.DataFrame
         Columns ``user_id``, ``sub_id``, ``month``, ``n_comments``,
         ``n_posts``; no names.
     users : polars.DataFrame
-        Columns ``user_id`` and ``author_hash`` (salted SHA-256), sorted
-        by hash so the ids do not follow the order of the names.
+        Columns ``user_id`` and ``author_hash`` (64-bit salted hash),
+        sorted by hash so the ids do not follow the order of names.
     """
-    names = pl.concat([f.select("author") for f in frames]).unique()
-    hashed = names.with_columns(
-        pl.Series("author_hash", hash_names(names["author"], salt))
-    ).sort("author_hash")
-    hashed = hashed.with_columns(
-        pl.int_range(pl.len(), dtype=pl.UInt32).alias("user_id")
+    users = (
+        pl.concat([h.select("author_hash") for h in hashed])
+        .unique()
+        .sort("author_hash")
+        .with_columns(pl.int_range(pl.len(), dtype=pl.UInt32).alias("user_id"))
     )
-    lookup = hashed.select("author", "user_id")
     interactions = (
-        pl.concat(frames)
-        .join(lookup, on="author", how="inner")
-        .join(universe, on="subreddit", how="inner")
+        pl.concat(hashed)
+        .join(users, on="author_hash", how="inner")
         .select("user_id", "sub_id", "month", "n_comments", "n_posts")
         .sort("month", "user_id", "sub_id")
     )
-    users = hashed.select("user_id", "author_hash")
-    return interactions, users
+    return interactions, users.select("user_id", "author_hash")
+
+
+def pseudonymise(frames, salt, universe):
+    """Hash every month, then assign ids (see :func:`assign_ids`)."""
+    return assign_ids([hash_month(f, salt, universe) for f in frames])
