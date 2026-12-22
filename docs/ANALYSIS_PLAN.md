@@ -1,8 +1,9 @@
 # Analysis plan
 
-Written and tagged (`analysis-plan-v1`) on 22 December 2026, before
-any network, community or recommender result was computed on the real
-data. Only descriptive counts (rows, users and subreddits per month)
+Written and tagged (`analysis-plan-v1`) on 22 December 2026 and
+amended (`analysis-plan-v2`, see section 7) on 23 December 2026, both
+before any network, community or recommender result was computed on
+the real data. Only descriptive counts (rows, users and subreddits per month)
 had been computed; they are reported in section 6. Any later change is
 logged in section 7 with its date and reason. Settings live in
 `config/default.yaml`; this file says which of them are primary and
@@ -12,19 +13,21 @@ how each result will be judged.
 
 1. **RQ1. Structure.** Which groups of the 500 subreddits share
    significantly more users than a degree-preserving null model (BiCM)
-   predicts?
-2. **RQ2. Robustness.** Do those groups hold across (a) Leiden seeds
-   and resolution, (b) a second algorithm (Infomap), (c) other
-   backbones (noise-corrected, disparity) and (d) the six months?
-3. **RQ3. Roles.** Which subreddits bridge communities, measured by
-   the participation coefficient P and within-community degree z?
-4. **RQ4. Users.** Do active users fall into distinct patterns of
-   multi-community participation, or is participation a continuum?
-5. **RQ5. Discovery.** Does community structure help predict which new
-   subreddits a user joins in June, and what does community-aware
-   re-ranking trade between accuracy and cross-community discovery?
-6. **RQ6. Two lenses.** How far do the validated network and PPMI-SVD
-   embeddings of the same data agree, beyond a permutation null?
+   predicts, and are they stable across seeds, resolution and the six
+   months?
+2. **RQ2. Predictive validity of backbones.** Which backbone method
+   (BiCM, noise-corrected, disparity, plain cosine, and the v0 inverted
+   filter as a known-bad control), built only from earlier months,
+   best predicts the new subreddits users join in the following month?
+3. **RQ3. Gateways.** Which subreddits do users pass through when they
+   join a new subreddit, once a null model for the size of each
+   subreddit is accounted for?
+4. **RQ4. Roles and flows.** Are the subreddits that bridge communities
+   (high participation coefficient) also the gateways users move
+   through?
+5. **RQ5. Discovery.** Does a gateway-aware re-ranking raise the share
+   of new subreddits found outside a user's usual communities, and at
+   what cost in accuracy?
 
 ## 2. Data
 
@@ -39,47 +42,50 @@ of that check is reported.
 
 | Decision | Primary | Sensitivity (reported, never selected) |
 |---|---|---|
-| Incidence | binary, comments and submissions, pooled Jan-Jun | comments only |
+| Incidence | binary, comments and submissions | comments only |
 | Users in the network | every non-bot user with at least one action | top 2% most active removed |
 | Projection test | BiCM, one-tailed, Benjamini-Hochberg q = 0.05 | q = 0.01 |
 | Edge weight | log(observed / expected shared users) | unweighted validated graph |
-| Other backbones | none | noise-corrected; corrected disparity filter at alpha 0.05 |
-| Communities | Leiden (RB configuration), resolution 1.0, 20 seeds, consensus | resolution 0.75 and 1.25; Infomap, 20 trials |
-| Roles | P and z on the primary graph and partition | rank agreement of P across the other backbones |
-| Time | pooled | six monthly networks, same pipeline |
-| Segmentation | k-means, k from 2 to 10, chosen by gap statistic and bootstrap stability | Gaussian mixture by BIC |
+| Communities | Leiden (RB configuration), resolution 1.0, 20 seeds, consensus | resolution 0.75 and 1.25 |
+| Roles | participation coefficient and within-community z | rank agreement across backbones |
+| Time | pooled for RQ1; monthly for RQ1 stability | none |
+| Backbone test (RQ2) | rolling origin: build on months up to t, predict joins in t+1, for t = February to May | each comparison backbone also built on pooled earlier months |
+| Join | a user's first action in a subreddit in month t+1, with no action there in January to t (January is a burn-in month only) | joins with at least 2 actions |
+| Backbone score | for a user and a candidate subreddit, the summed edge weight from the user's month-t subreddits | unweighted neighbour count |
+| Backbone metrics | AUC and Recall@10 per origin month, paired bootstrap 95% CI over users | NDCG@10 |
+| Gateway null (RQ3) | expected joins A to B = (users active in A at t) x (joins of B at t+1) / (users active at t), one-tailed Poisson test, Benjamini-Hochberg q = 0.05 | hypergeometric test |
+| Gateway score | a subreddit's validated out-links into other communities, pooled over origins | per-origin counts |
 | Recommender split | train Jan-Apr, tune May, test June | tune on April |
-| Recommender users | at least 2 subreddits in training, active in June, at least one new subreddit | activity cuts 5, 11, 30 |
-| Models | popularity, item kNN, EASE, RP3beta, implicit ALS, equal tuning budget | none |
-| Re-ranking | community-aware MMR, lambda chosen on May by the rule below | full lambda curve on June |
-| Embeddings | PPMI (context smoothing 0.75), truncated SVD, d = 64 | d = 32 and 128 |
-| Semantic axes | topical only (for example news to entertainment) | none; demographic and partisan axes are out of scope |
+| Recommender users | at least 2 subreddits in training, active in June, at least one join | activity cuts 5, 11, 30 |
+| Models | popularity, item kNN, EASE, RP3beta, equal tuning budget | none |
+| Re-ranking | gateway-aware MMR, lambda chosen on May by the rule below | full lambda curve on June |
 
 ## 4. Decision rules
 
 - **Stable across months:** the ARI between a month's partition and
   the pooled partition falls within the range of within-month
   split-half ARI, for at least 4 of the 6 months.
-- **Infomap agrees with Leiden:** NMI of at least 0.5. If Infomap
-  returns one module, that is reported; its settings are not tuned to
-  force a split.
+- **One backbone predicts better than another:** the paired bootstrap
+  95% interval of the AUC difference excludes zero after a Holm
+  correction across all pairs, in at least 3 of the 4 origin months.
+  The v0 inverted filter must rank last; if it does not, the test
+  harness is checked before any result is reported.
+- **A gateway edge exists:** its Benjamini-Hochberg adjusted p-value is
+  below 0.05 and at least 20 users made that move.
+- **Bridges are gateways:** Spearman correlation between participation
+  coefficient and gateway score, with a 95% bootstrap interval over
+  subreddits that excludes zero.
 - **A model beats popularity:** the paired bootstrap 95% interval of
-  the NDCG@10 difference excludes zero after a Holm correction across
-  models.
+  the NDCG@10 difference excludes zero after a Holm correction.
 - **Re-ranking lambda:** the largest lambda whose May NDCG@10 is within
   5% (relative) of lambda = 0. It is applied once to June.
-- **Networks and embeddings agree:** Spearman correlation of embedding
-  cosine with log-lift, and mean overlap of the 10 nearest neighbours,
-  each compared with 1,000 label permutations.
-- **Number of user types:** the smallest k whose gap statistic is
-  within one standard error of the maximum, provided its bootstrap
-  Jaccard is at least 0.75 for every cluster; otherwise the result is
-  reported as a continuum.
 
 ## 5. Leakage guards
 
-The recommender uses its own training-only filters and its own
-training-only community partition. A test fails if any recommender
+The recommender, the backbone test and the gateway test use only
+months before the month they predict: each origin month t has its own
+backbones and partition built from January to t. The recommender uses
+its own training-only filters and partition. A test fails if any recommender
 code reads a pooled (January to June) file, and another fails if a
 June interaction reaches any training statistic.
 
@@ -101,5 +107,13 @@ being re-extracted from the raw dump before any analysis.
 
 ## 7. Deviations
 
-None yet. Each entry: date, what changed, why, and which results it
-affects.
+- **23 December 2026 (`analysis-plan-v2`).** Before any result, the
+  plan was refocused to raise novelty within a 4-day budget. Added:
+  the predictive test of backbones (RQ2), validated gateways (RQ3), the
+  link between roles and gateways (RQ4) and a gateway-aware re-ranking
+  (RQ5). Moved to v2: Infomap, PPMI-SVD embeddings and topical axes,
+  implicit ALS, user segmentation and the interactive explorer. Reason:
+  those parts added rigour or breadth but no new finding, while the
+  literature search found no time-split test of backbone methods and
+  no null-model test of gateway subreddits on Reddit. Affects every
+  result; none had been computed.
