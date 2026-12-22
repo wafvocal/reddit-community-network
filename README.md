@@ -60,6 +60,8 @@ as the literature search found ([docs/audit/novelty_value.md](docs/audit/novelty
 The project then checks whether the subreddits that bridge communities
 are also the gateways users move through, and whether a gateway-aware
 re-ranking helps users find subreddits outside their usual communities.
+Finally, an interpretable model of who joins which subreddit measures
+how much the validated structure explains beyond size and activity.
 The structure itself (a BiCM-validated backbone with Leiden communities)
 updates Olson & Neal's (2015) map with 2024 data.
 
@@ -77,6 +79,8 @@ updates Olson & Neal's (2015) map with 2024 data.
 5. **Discovery.** Does a gateway-aware re-ranking raise the share of new
    subreddits found outside a user's usual communities, and at what
    cost in accuracy?
+6. **What drives joining.** In a learned model of next-month joins, how
+   much do structure and roles add beyond size and activity?
 
 ## Approach
 
@@ -99,6 +103,11 @@ updates Olson & Neal's (2015) map with 2024 data.
 6. **Recommenders.** Train January to April, tune on May, test on June:
    popularity, item kNN, EASE and RP3beta, plus a gateway-aware
    re-ranking whose weight is fixed on May by a written rule.
+7. **Join model.** A LightGBM classifier of whether a user joins a
+   candidate subreddit next month, trained on February to April and
+   tested on May to June. An ablation removes the structure and role
+   features to measure what they add, and SHAP values show which
+   signals the model relies on (association, not cause).
 
 Every primary choice and decision rule is in
 [docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md) (tagged before any
@@ -124,6 +133,7 @@ A review of v0 found 64 method issues, 5 of them critical
 | Recommender | random split; similarity built with test items | time split, training-only statistics, four models, CIs, gateway-aware re-ranking |
 | Backbone choice | one method, never tested | five methods compared on next-month joins |
 | Movement | not studied | gateways tested against a null model |
+| Explaining joins | not studied | LightGBM with an ablation and SHAP |
 | Reproducibility | notebooks run out of order | package, tests, CI, one config, data manifest, pre-registered plan |
 
 ## Data and ethics
