@@ -7,7 +7,7 @@ Full research notes, sizes and sources are in
 
 | Route | What you get | Size | Status (checked 2026-12-22) |
 |---|---|---|---|
-| **A. v0 Parquet extracts** | author, subreddit and a count per comment or submission, already limited to the 500 subreddits of the v0 list | about 3.5 GB (12 files) | Jan, Mar, Jun confirmed on Google Drive; Feb, Apr, May not visible to this account |
+| **A. v0 Parquet extracts** | author, subreddit and a count per comment or submission, already limited to the 500 subreddits of the v0 list | 3.0 GB (12 files) | all 12 in hand; Jan, Mar, Jun on Google Drive, Feb, Apr, May from a local copy |
 | B. Raw monthly dumps | every field of every comment and submission | 294 GB compressed (194 GB comments only) | Reddit asked for these to be taken down in July 2026; re-uploads exist; no licence |
 | C. Reddit Data API | data under Reddit's own research terms | depends on approval | needs a separate agreement for research beyond normal rate limits |
 
@@ -22,9 +22,16 @@ The files land in `data/raw/route_a/` (never committed). The script
 checks each file's size against `data/sources.yaml` and records a
 SHA-256 in `data/raw/route_a/MANIFEST.csv`.
 
-If a month fails (February, April or May were not visible on
-2026-12-22), ask the v0 co-author to re-share that file and put the new
-ID in `data/sources.yaml`.
+February, April and May are no longer shared on Google Drive. If you
+have the v0 working copy, import them from it with the same checks:
+
+```bash
+python scripts/download_data.py --from-folder path/to/v0/data
+```
+
+Every file's size and SHA-256 is in [data/MANIFEST.csv](../data/MANIFEST.csv);
+a copy that does not match is not the study's data. The March and April
+row counts match the v0 notebook output exactly.
 
 What route A can and cannot support:
 
@@ -53,6 +60,12 @@ the July 2026 takedown request. Then follow sections 1 and 2 of
 3. Stream each file through `redditnet.extract` (never decompress to
    disk: about 2 TB uncompressed). Plan for 350 GB free disk, or about
    60 GB if each month is deleted after extraction.
+
+Raw dumps for February, April and May (about 145 GB) were kept from
+v0. They are not needed for the main analysis, but they allow two
+checks that route A cannot: ranking subreddits by activity instead of
+member count, and a coverage audit with timestamps, for those three
+months.
 
 ## Route C (Reddit's own channel)
 
