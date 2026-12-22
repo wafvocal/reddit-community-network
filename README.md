@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml/badge.svg)](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml)
 ![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-1b64be)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1b64be)](LICENSE)
 
 Which network method best predicts where Reddit users go next, and
 through which subreddits do they move? This project builds a
@@ -201,6 +202,14 @@ one accent, shows intervals and carries a source line
 - Six months is short for claims about community dynamics, and the
   January burn-in leaves four origin months for the prediction test.
 - Reddit activity is not a sample of any wider population.
+
+## License
+
+The code and documentation in this repository are released under the
+[MIT License](LICENSE). Two things are not covered: the Reddit data,
+which belong to their authors and to Reddit and are never stored here,
+and the notebooks in `archive/v0-baseline/`, which are the original pair
+project, kept unchanged for reference.
 
 ## Citation
 
