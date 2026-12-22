@@ -20,10 +20,21 @@ follow [Semantic Versioning](https://semver.org/).
   readers, a style guide and demo figures.
 - Audits of v0 (methods, literature, standards, writing, data access,
   figures), a day-by-day plan and a daily audit rubric.
+- Integration review of the v1 additions, a novelty and value review
+  and a repository-standards review.
+- Pre-registered analysis plan, tagged `analysis-plan-v1`.
+- Design for the BiCM-validated backbone, Infomap, node roles, monthly
+  networks, embeddings with topical axes, RP3beta, implicit ALS,
+  community-aware re-ranking and an interactive explorer.
+- CITATION.cff and this changelog.
 
 ### Changed
 - Code follows PEP 8 at 79 characters, with numpy-style docstrings
   wrapped at 72; ruff and pre-commit enforce it.
+- The package moved to a `src/` layout.
+- The README now covers value, novelty, questions, approach, data and
+  ethics, reproduction and known limitations.
+- The schedule is 55 hours over five days and a half-day.
 
 ### Fixed
 - The disparity filter used 1 - (1 - p)^(k - 1) as its p-value and so
