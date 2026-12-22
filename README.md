@@ -3,11 +3,13 @@
 [![CI](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml/badge.svg)](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml)
 ![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-1b64be)
 
-Which subreddits share more users than their sizes alone would predict,
-how stable are those groups, and do they help predict which community a
-user joins next? This project maps six months of Reddit activity
-(January to June 2024, the 500 largest subreddits, about 13 million
-users) as a statistically validated network.
+Which network method best predicts where Reddit users go next, and
+through which subreddits do they move? This project builds a
+statistically validated map of how the 500 largest subreddits share
+users (January to June 2024, about 13 million users), then tests five
+ways of building that map by how well each predicts the new subreddits
+users join the following month, and finds the gateway subreddits users
+pass through.
 
 **Status: v1 in progress.** The analysis plan was fixed and tagged
 ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result was
@@ -39,36 +41,42 @@ that publishes only subreddit-level aggregates.
 
 ## What is new
 
-Each method here exists in the literature; the contribution is their
-combination on current data. It is a replication and extension of
-Olson & Neal (2015) and Waller & Anderson (2021) with three additions:
+Network backbones are usually judged by how they look; this project
+judges them by what they predict. Two parts are new on Reddit, as far
+as the literature search found ([docs/audit/novelty_value.md](docs/audit/novelty_value.md)):
 
-1. a BiCM-validated backbone of the 2024 subreddit network, with its
-   conclusions tested against two other backbones, a second community
-   algorithm and six monthly networks;
-2. node roles (participation coefficient and within-community degree)
-   for subreddits, which the literature search did not find applied to
-   Reddit before;
-3. a link from structure to behaviour: a time-split test of whether the
-   structure predicts next-month subreddit adoption, and what
-   community-aware re-ranking trades between accuracy and discovery.
+1. **A time-split test of backbone methods.** Five backbones (BiCM,
+   noise-corrected, disparity, plain cosine, and the inverted filter of
+   v0 as a known-bad control) are built from earlier months and scored
+   on the subreddits users join the next month. Coscia & Neffke (2017)
+   used a predictive check for one method; a month-by-month comparison
+   across methods on Reddit was not found.
+2. **Gateways tested against a null model.** A move from subreddit A to
+   B counts when users active in A one month join B the next. Each
+   move is tested against a size-only null with false-discovery
+   control. Earlier gateway studies on Reddit used random-walk scores
+   or attention-flow graphs without such a test.
 
-The novelty review is in [docs/audit/novelty_value.md](docs/audit/novelty_value.md).
+The project then checks whether the subreddits that bridge communities
+are also the gateways users move through, and whether a gateway-aware
+re-ranking helps users find subreddits outside their usual communities.
+The structure itself (a BiCM-validated backbone with Leiden communities)
+updates Olson & Neal's (2015) map with 2024 data.
 
 ## Research questions
 
 1. **Structure.** Which groups of subreddits share significantly more
-   users than a degree-preserving null model predicts?
-2. **Robustness.** Do the groups hold across seeds and resolution, a
-   second algorithm, other backbones and the six months?
-3. **Roles.** Which subreddits bridge communities?
-4. **Users.** Do users fall into distinct participation types, or is
-   participation a continuum?
-5. **Discovery.** Does the structure help predict new subreddits a user
-   joins in June, and at what cost in accuracy does re-ranking favour
-   other communities?
-6. **Two lenses.** How far do the network and subreddit embeddings of
-   the same data agree?
+   users than a degree-preserving null model predicts, and do they hold
+   across seeds, resolution and the six months?
+2. **Predictive validity.** Which backbone method, built from earlier
+   months, best predicts the new subreddits users join next month?
+3. **Gateways.** Which subreddits do users pass through when they join
+   a new one, once each subreddit's size is accounted for?
+4. **Roles and flows.** Are the subreddits that bridge communities also
+   the gateways?
+5. **Discovery.** Does a gateway-aware re-ranking raise the share of new
+   subreddits found outside a user's usual communities, and at what
+   cost in accuracy?
 
 ## Approach
 
@@ -78,23 +86,23 @@ The novelty review is in [docs/audit/novelty_value.md](docs/audit/novelty_value.
 2. **Backbone.** A binary user-subreddit matrix is projected onto
    subreddits, and each pair's shared users is tested against the
    bipartite configuration model (BiCM) with a Benjamini-Hochberg false
-   discovery rate of 5%. Noise-corrected and disparity backbones are
-   sensitivity checks.
-3. **Communities and roles.** Leiden consensus over 20 seeds, compared
-   with a configuration-model null and with Infomap; participation
-   coefficient and within-community degree for each subreddit; the same
-   pipeline on each month.
-4. **Users.** Participation features, k chosen by the gap statistic
-   and bootstrap stability.
-5. **Recommenders.** Train January to April, tune on May, test on June:
-   popularity, item kNN, EASE, RP3beta and implicit ALS, each with
-   bootstrap intervals and Holm-corrected paired tests, plus a
-   community-aware re-ranking for discovery.
-6. **Embeddings.** PPMI and truncated SVD of the same data, compared
-   with the network against a permutation null, with topical axes.
+   discovery rate of 5%.
+3. **Communities and roles.** Leiden consensus over 20 seeds against a
+   configuration-model null; participation coefficient and
+   within-community degree; the same pipeline on each month.
+4. **Backbone test.** For each month from February to May, every
+   backbone is built from the months up to it and scores each user's
+   possible next subreddits; AUC and Recall@10 with paired bootstrap
+   intervals and a Holm correction.
+5. **Gateways.** Moves from A to B between consecutive months, tested
+   with a one-tailed Poisson null and a 5% false discovery rate.
+6. **Recommenders.** Train January to April, tune on May, test on June:
+   popularity, item kNN, EASE and RP3beta, plus a gateway-aware
+   re-ranking whose weight is fixed on May by a written rule.
 
 Every primary choice and decision rule is in
-[docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md).
+[docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md) (tagged before any
+result).
 
 ## From v0 to this version
 
@@ -110,11 +118,12 @@ A review of v0 found 64 method issues, 5 of them critical
 | Area | v0 | This version |
 |---|---|---|
 | Backbone | disparity filter with an inverted test (kept the weakest edges) | BiCM-validated backbone; corrected disparity and noise-corrected as checks |
-| Communities | Louvain, one seed | Leiden consensus, null model, Infomap, six months |
+| Communities | Louvain, one seed | Leiden consensus, null model, six monthly networks |
 | Bridges | betweenness on the inverted backbone | participation coefficient and within-community degree |
 | Bots | `[deleted]`, AutoModerator, then the top 2% of users removed | named list and rules, checked by hand; top 2% kept as a sensitivity run |
-| Recommender | random split; similarity built with test items | time split, training-only statistics, five models, CIs, discovery re-ranking |
-| Segmentation | k-means, k from 3 to 5, run stopped at an error | gap statistic and bootstrap stability |
+| Recommender | random split; similarity built with test items | time split, training-only statistics, four models, CIs, gateway-aware re-ranking |
+| Backbone choice | one method, never tested | five methods compared on next-month joins |
+| Movement | not studied | gateways tested against a null model |
 | Reproducibility | notebooks run out of order | package, tests, CI, one config, data manifest, pre-registered plan |
 
 ## Data and ethics
@@ -126,8 +135,7 @@ January to June 2024, limited to the 500 subreddits of the v0 list
 extracts already held by the v0 study and publishes no data. Authors are
 replaced by salted hashes before analysis, no username or text appears
 in any output, and only subreddit-level aggregates are released.
-Semantic axes are topical only; no demographic or partisan axes are
-built. Details: [docs/DATA.md](docs/DATA.md).
+Details: [docs/DATA.md](docs/DATA.md).
 
 ## Reproducing
 
@@ -161,11 +169,12 @@ archive/         the v0 notebooks, unchanged
 
 ## Plan
 
-55 hours: five 10-hour days and a half-day buffer, each working day
-closed by an audit graded on code, data, data processes, methods,
-results, figures, prose and organization
-([docs/AUDIT_RUBRIC.md](docs/AUDIT_RUBRIC.md)). Day-by-day tasks with
-hours are in [docs/schedule.csv](docs/schedule.csv).
+40 hours: four 10-hour days, each closed by an audit graded on code,
+data, data processes, methods, results, figures, prose and
+organization ([docs/AUDIT_RUBRIC.md](docs/AUDIT_RUBRIC.md)). Day-by-day
+tasks with hours are in [docs/schedule.csv](docs/schedule.csv). Moved
+to v2: Infomap, subreddit embeddings, implicit ALS, user segmentation
+and an interactive explorer.
 
 ## Figures
 
@@ -179,7 +188,8 @@ one accent, shows intervals and carries a source line
   communities and later-growing ones are outside the study.
 - The data have no timestamps within a month and no text, so bots are
   found by names and volume only.
-- Six months is short for claims about community dynamics.
+- Six months is short for claims about community dynamics, and the
+  January burn-in leaves four origin months for the prediction test.
 - Reddit activity is not a sample of any wider population.
 
 ## Citation
