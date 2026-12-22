@@ -6,29 +6,36 @@ on:
   pull_request:
 
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-
-      - name: Install
-        run: pip install -e ".[dev]"
-
-      - name: Lint
+      - name: Install ruff
+        run: pip install "ruff>=0.17"
+      - name: Lint (PEP 8 at 79 characters, numpy docstrings)
         run: ruff check .
-
       - name: Format
         run: ruff format --check .
-
-      - name: Line length (79) in config and workflow files
+      - name: Line length in config and workflow files
         run: |
           ! awk 'length > 79 {print FILENAME": "FNR; bad=1}
                  END {exit !bad}' config/*.yaml .github/workflows/*.yml
 
-      - name: Test
-        run: pytest -v
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Test with coverage
+        run: pytest --cov=redditnet --cov-report=term-missing
