@@ -1,9 +1,9 @@
 # Analysis plan
 
 Written and tagged (`analysis-plan-v1`) on 22 December 2026 and
-amended (`analysis-plan-v2`, see section 7) on 23 December 2026, both
-before any network, community or recommender result was computed on
-the real data. Only descriptive counts (rows, users and subreddits per month)
+amended twice (`analysis-plan-v2` and `analysis-plan-v3`, see
+section 7) on 23 December 2026, each time before any network,
+community, model or recommender result was computed on the real data. Only descriptive counts (rows, users and subreddits per month)
 had been computed; they are reported in section 6. Any later change is
 logged in section 7 with its date and reason. Settings live in
 `config/default.yaml`; this file says which of them are primary and
@@ -28,6 +28,10 @@ how each result will be judged.
 5. **RQ5. Discovery.** Does a gateway-aware re-ranking raise the share
    of new subreddits found outside a user's usual communities, and at
    what cost in accuracy?
+6. **RQ6. What drives joining.** In a learned model of who joins which
+   subreddit next month, how much do validated structure (BiCM overlap,
+   gateway edges, communities) and roles add beyond size and activity
+   alone, and which signals matter most?
 
 ## 2. Data
 
@@ -59,6 +63,12 @@ of that check is reported.
 | Recommender users | at least 2 subreddits in training, active in June, at least one join | activity cuts 5, 11, 30 |
 | Models | popularity, item kNN, EASE, RP3beta, equal tuning budget | none |
 | Re-ranking | gateway-aware MMR, lambda chosen on May by the rule below | full lambda curve on June |
+| Join model (RQ6) | LightGBM classifier of (user, candidate subreddit) pairs: does the user join the candidate in t+1? | logistic regression on the same features |
+| Join-model candidates | per origin month, 200,000 sampled users; all subreddits they have not used from January to t | 100,000 users |
+| Join-model features | structure: BiCM log-lift and gateway edge from the user's month-t subreddits, same-community share; roles: participation coefficient and z of the candidate; activity: candidate size and growth, user activity and breadth; every feature from months up to t only | none |
+| Join-model split | train on origins February to April (joins in March to May), early stopping on a 10% user hold-out of those origins, test on origin May (joins in June) | test on origin April |
+| Join-model ablation | full model against the same model without the structure and role features, same hyperparameters | none |
+| Join-model explanation | SHAP values on the test origin, summarised by feature and by group (structure, roles, activity) | none |
 
 ## 4. Decision rules
 
@@ -79,6 +89,11 @@ of that check is reported.
   the NDCG@10 difference excludes zero after a Holm correction.
 - **Re-ranking lambda:** the largest lambda whose May NDCG@10 is within
   5% (relative) of lambda = 0. It is applied once to June.
+- **Structure adds to the join model:** the paired bootstrap 95%
+  interval (over users) of the AUC difference between the full and the
+  ablated model excludes zero on the test origin. The share of mean
+  absolute SHAP value held by each feature group is reported either
+  way; SHAP is read as association within the model, not as cause.
 
 ## 5. Leakage guards
 
@@ -117,3 +132,11 @@ being re-extracted from the raw dump before any analysis.
   literature search found no time-split test of backbone methods and
   no null-model test of gateway subreddits on Reddit. Affects every
   result; none had been computed.
+- **23 December 2026 (`analysis-plan-v3`).** Before any result, added
+  an interpretable join-prediction model (RQ6): a LightGBM classifier
+  with an ablation of the structure and role features and SHAP values.
+  Reason: it measures how much the validated structure explains about
+  joining beyond size and activity, which turns RQ2 and RQ3 into one
+  learned, testable comparison. To stay within 4 days, the
+  comments-only and April-tuning sensitivity runs are dropped and two
+  buffers are used. Affects RQ6 only; no result had been computed.
