@@ -5,7 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "redditnet"
 version = "0.1.0"
-description = "Which subreddits share more users than chance predicts: a co-membership network of Reddit, Jan-Jun 2024"
+description = """\
+Which subreddits share more users than chance predicts: \
+a co-membership network of Reddit, Jan-Jun 2024"""
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -30,7 +32,8 @@ data = ["gdown>=5.2"]
 
 [project.urls]
 Repository = "https://github.com/wafvocal/reddit-community-network"
-Baseline = "https://github.com/wafvocal/reddit-community-network/tree/v0-baseline"
+Baseline = """\
+https://github.com/wafvocal/reddit-community-network/tree/v0-baseline"""
 
 [tool.setuptools]
 packages = ["redditnet"]
@@ -41,7 +44,18 @@ target-version = "py311"
 extend-exclude = ["*.ipynb", "archive"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+# PEP 8 (79 characters), PEP 257 docstrings in numpy style, import
+# order, modern syntax, likely bugs, pathlib and NumPy best practice.
+select = [
+    "E", "W", "F", "I", "N", "D", "UP", "B", "SIM", "C4",
+    "PTH", "NPY", "RUF",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+quote-style = "double"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
