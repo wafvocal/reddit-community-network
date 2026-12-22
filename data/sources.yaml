@@ -18,7 +18,10 @@ route_a:
     comments:    {id: 1tMzO5j9CTMEPu3uLoKAZryiNStGg03q8, bytes: 512894273}
     submissions: {id: 1fBd_RTLkaf0xGM6LOXMubsvo-gQ7XAYI, bytes: 31233817}
   "2024-05":
-    comments:    {id: 11_67msmdxrKiMTkUOWVRbKTXtCJMU8HR, bytes: 384700452}
+    # The Drive copy (384,700,452 bytes) stops at 2024-05-25 02:20 UTC:
+    # it is the first 32,987,387 rows of the dump. Rebuild the month
+    # with scripts/rebuild_month.py; the result is checked by rows.
+    comments:    {id: 11_67msmdxrKiMTkUOWVRbKTXtCJMU8HR, rows: 42244296}
     submissions: {id: 1pUq9hA6o7cbRh3pYrEaUuMgcufgLSy-V, bytes: 30557622}
   "2024-06":
     comments:    {id: 1v_DeMNDISk6A8rnUobbT3WoHtOQAbd1H, bytes: 484089376}
