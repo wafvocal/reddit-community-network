@@ -27,6 +27,8 @@ follow [Semantic Versioning](https://semver.org/).
   a time-split test of five backbone methods on next-month joins,
   null-model-validated gateway subreddits, RP3beta and a gateway-aware
   re-ranking; analysis plan amended and tagged `analysis-plan-v2`.
+- Design for an interpretable join-prediction model (LightGBM with a
+  structure ablation and SHAP); plan tagged `analysis-plan-v3`.
 - CITATION.cff and this changelog.
 
 ### Changed
