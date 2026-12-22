@@ -25,8 +25,9 @@ users:
   # REDDITNET_SALT environment variable and is never committed.
   pseudonymise: true
   excluded_authors: ["[deleted]", "AutoModerator"]
-  bot_list: data/reference/bots.csv
-  bot_name_patterns: ["bot$", "-bot$", "_bot$", "-modteam$", "^modteam"]
+  # Bot rules are in src/redditnet/bots.py (ModTeam names and "bot" as
+  # a word at the end of a name); these moderator bots have neither.
+  known_bots: ["TipOfTheirTongue", "VisualMod", "rMemesMods"]
   # The network keeps every non-bot user with at least one action:
   # the BiCM null already accounts for degree, so no activity cut.
   top_share_sensitivity: 0.02     # removed only in a sensitivity run
