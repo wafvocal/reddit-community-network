@@ -33,5 +33,5 @@ day,phase,task,hours,output
 4,4 Discovery report and release,"SHAP by feature and by group, join-model figure",0.75,fig09
 4,4 Discovery report and release,"Sensitivity runs: top 2% and q = 0.01",0.25,results/sensitivity.csv
 4,4 Discovery report and release,"main.ipynb report: questions, data and ethics, methods, results, limitations",2.5,main.ipynb
-4,4 Discovery report and release,README results and LICENSE,0.5,README.md
+4,4 Discovery report and release,README results and figures,0.5,README.md
 4,4 Discovery report and release,"AUDIT 4: two independent reviews, number audit, clean-clone rerun, tag v1.0",1.5,v1.0
