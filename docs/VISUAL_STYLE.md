@@ -69,16 +69,11 @@ carry a direct label, never for text or thin lines.
 | 2 | Co-membership is block-structured | community-ordered matrix of log-lift (`house_seq`) |
 | 3 | Communities and their links | community meta-graph, every node labelled |
 | 4 | Which subreddits bridge communities | role plane: participation coefficient against within-community z |
-| 5 | Communities over six months | alluvial chart aligned to the pooled partition |
-| 6 | Conclusions under other backbones | small multiples: BiCM, noise-corrected, disparity |
-| 7 | User participation types | dot-and-interval grid of feature z-scores, or a continuum plot |
-| 8 | Recommender comparison | forest plot of NDCG@10 against popularity and v0 |
-| 9 | Accuracy against discovery | Pareto line of NDCG@10 against cross-community share, lambda labelled |
-| 10 | What the embeddings see | subreddits on two topical axes, permutation band shaded |
-| 11 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
-
-The interactive explorer (explorer/index.html) uses the same palette
-and shows only subreddit-level aggregates.
+| 5 | Which backbone predicts next-month joins | dot-and-interval AUC per backbone, one panel per origin month, v0 in gray |
+| 6 | Where users move next | validated gateway flows between communities, line width by movers |
+| 7 | Recommender comparison | forest plot of NDCG@10 against popularity and v0 |
+| 8 | Accuracy against discovery | Pareto line of NDCG@10 against cross-community share, lambda labelled |
+| 9 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
 
 Demo renders on simulated data are in [style/](style/): run
 `python scripts/style_demo.py`.
