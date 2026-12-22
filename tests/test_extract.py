@@ -18,12 +18,24 @@ def write_dump(path, lines):
 def dump(tmp_path):
     """Return a small RC_ dump with good, bad and filtered lines."""
     rows = [
-        {"id": "a1", "author": "u1", "subreddit": "AskReddit",
-         "created_utc": 1709251200},
-        {"id": "a2", "author": "u2", "subreddit": "nba",
-         "created_utc": "1709251300"},
-        {"id": "a3", "author": "u3", "subreddit": "other",
-         "created_utc": 1709251400},
+        {
+            "id": "a1",
+            "author": "u1",
+            "subreddit": "AskReddit",
+            "created_utc": 1709251200,
+        },
+        {
+            "id": "a2",
+            "author": "u2",
+            "subreddit": "nba",
+            "created_utc": "1709251300",
+        },
+        {
+            "id": "a3",
+            "author": "u3",
+            "subreddit": "other",
+            "created_utc": 1709251400,
+        },
         {"id": "a4", "subreddit": "nba", "created_utc": 1709251500},
     ]
     lines = [orjson.dumps(r) + b"\n" for r in rows] + [b"{broken\n"]

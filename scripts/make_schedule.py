@@ -56,8 +56,12 @@ def main():
     """Read the task list, date it and write the schedule."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", default="2027-01-04")
-    parser.add_argument("--hours-per-day", type=float, default=None,
-                        help="repack tasks; default keeps listed days")
+    parser.add_argument(
+        "--hours-per-day",
+        type=float,
+        default=None,
+        help="repack tasks; default keeps listed days",
+    )
     args = parser.parse_args()
 
     with (DOCS / "schedule_tasks.csv").open(encoding="utf-8") as handle:
@@ -69,18 +73,31 @@ def main():
     calendar = working_days(dt.date.fromisoformat(args.start))
     dates = [next(calendar) for _ in range(n_days)]
 
-    with (DOCS / "schedule.csv").open("w", newline="",
-                                       encoding="utf-8") as handle:
+    with (DOCS / "schedule.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
         out = csv.writer(handle)
-        out.writerow(["day", "date", "phase", "task", "hours", "output",
-                      "done"])
+        out.writerow(
+            ["day", "date", "phase", "task", "hours", "output", "done"]
+        )
         for t in tasks:
             date = dates[int(t["day"]) - 1].isoformat()
-            out.writerow([t["day"], date, t["phase"], t["task"],
-                          t["hours"], t["output"], ""])
+            out.writerow(
+                [
+                    t["day"],
+                    date,
+                    t["phase"],
+                    t["task"],
+                    t["hours"],
+                    t["output"],
+                    "",
+                ]
+            )
     total = sum(float(t["hours"]) for t in tasks)
-    print(f"{len(tasks)} tasks, {n_days} days, {total:g} hours, "
-          f"{dates[0]} to {dates[-1]}")
+    print(
+        f"{len(tasks)} tasks, {n_days} days, {total:g} hours, "
+        f"{dates[0]} to {dates[-1]}"
+    )
 
 
 if __name__ == "__main__":

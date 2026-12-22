@@ -63,8 +63,9 @@ def iter_records(path):
                 yield None
 
 
-def extract(path, out_path, subreddits=None, chunk_rows=2_000_000,
-            count_only=False):
+def extract(
+    path, out_path, subreddits=None, chunk_rows=2_000_000, count_only=False
+):
     """Stream one dump to Parquet and return an :class:`ExtractReport`.
 
     Parameters
@@ -88,8 +89,11 @@ def extract(path, out_path, subreddits=None, chunk_rows=2_000_000,
 
     def flush():
         if buffer["id"]:
-            parts.append(pl.DataFrame(buffer).with_columns(
-                pl.lit(kind).alias("kind"), pl.lit(month).alias("month")))
+            parts.append(
+                pl.DataFrame(buffer).with_columns(
+                    pl.lit(kind).alias("kind"), pl.lit(month).alias("month")
+                )
+            )
             for name in FIELDS:
                 buffer[name] = []
 
@@ -120,9 +124,17 @@ def extract(path, out_path, subreddits=None, chunk_rows=2_000_000,
 
     if not count_only:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-        frame = pl.concat(parts) if parts else pl.DataFrame(
-            schema={**dict.fromkeys(FIELDS, pl.Utf8),
-                    "created_utc": pl.Int64, "kind": pl.Utf8,
-                    "month": pl.Utf8})
+        frame = (
+            pl.concat(parts)
+            if parts
+            else pl.DataFrame(
+                schema={
+                    **dict.fromkeys(FIELDS, pl.Utf8),
+                    "created_utc": pl.Int64,
+                    "kind": pl.Utf8,
+                    "month": pl.Utf8,
+                }
+            )
+        )
         frame.write_parquet(out_path, compression="zstd")
     return report

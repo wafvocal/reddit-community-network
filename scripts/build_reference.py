@@ -31,9 +31,12 @@ def main():
     raw = pl.read_csv(SOURCE)
     clean = raw.select(
         pl.col("Rank").alias("rank"),
-        pl.col("Title").str.replace(r"^r/", "").str.to_lowercase()
+        pl.col("Title")
+        .str.replace(r"^r/", "")
+        .str.to_lowercase()
         .alias("subreddit"),
-        pl.col("Users").map_elements(members, return_dtype=pl.Int64)
+        pl.col("Users")
+        .map_elements(members, return_dtype=pl.Int64)
         .alias("members"),
         pl.col("Title_URL").alias("url"),
     )

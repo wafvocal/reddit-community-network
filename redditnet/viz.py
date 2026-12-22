@@ -33,8 +33,14 @@ SECOND = "#f47230"
 
 # blue, orange, aqua, yellow, pink, green, violet, red (fixed order)
 CATEGORICAL = (
-    "#1b64be", "#f47230", "#00b894", "#f2a600",
-    "#ee7fac", "#008a17", "#6a4ce2", "#ec4647",
+    "#1b64be",
+    "#f47230",
+    "#00b894",
+    "#f2a600",
+    "#ee7fac",
+    "#008a17",
+    "#6a4ce2",
+    "#ec4647",
 )
 ALL_PAIRS_CAP = 3
 
@@ -50,12 +56,20 @@ DIVERGING = LinearSegmentedColormap.from_list(
 )
 
 FONT_PREFERENCE = (
-    "Inter", "Inter 18pt", "Geist", "Schibsted Grotesk", "Segoe UI",
-    "Helvetica", "Arial", "DejaVu Sans",
+    "Inter",
+    "Inter 18pt",
+    "Geist",
+    "Schibsted Grotesk",
+    "Segoe UI",
+    "Helvetica",
+    "Arial",
+    "DejaVu Sans",
 )
 FONT_DIRS = (
     Path(__file__).resolve().parent.parent / "assets" / "fonts",
-    Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "Windows"
+    Path(os.environ.get("LOCALAPPDATA", ""))
+    / "Microsoft"
+    / "Windows"
     / "Fonts",
 )
 
@@ -98,80 +112,100 @@ def use_style():
     _register_fonts()
     _register_colormaps()
     family = font_family()
-    mpl.rcParams.update({
-        "font.family": family,
-        "font.size": 9,
-        "text.color": INK,
-        "figure.facecolor": PAPER,
-        "axes.facecolor": PAPER,
-        "savefig.facecolor": PAPER,
-        "axes.titlesize": 9.5,
-        "axes.titleweight": "semibold",
-        "axes.titlelocation": "left",
-        "axes.titlepad": 6,
-        "axes.labelsize": 8.5,
-        "axes.labelcolor": MUTED,
-        "axes.edgecolor": MUTED,
-        "axes.linewidth": 0.6,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.grid": True,
-        "axes.grid.axis": "y",
-        "axes.axisbelow": True,
-        "axes.prop_cycle": mpl.cycler(color=list(CATEGORICAL)),
-        "axes.xmargin": 0.02,
-        "grid.color": GRID,
-        "grid.linewidth": 0.6,
-        "xtick.color": MUTED,
-        "ytick.color": MUTED,
-        "xtick.labelsize": 8,
-        "ytick.labelsize": 8,
-        "xtick.major.size": 3,
-        "xtick.major.width": 0.6,
-        "ytick.major.size": 0,
-        "ytick.major.pad": 4,
-        "lines.linewidth": 1.8,
-        "lines.markersize": 5,
-        "patch.linewidth": 0,
-        "legend.frameon": False,
-        "legend.fontsize": 8,
-        "image.cmap": "house_seq",
-        "figure.dpi": 150,
-        "savefig.dpi": 300,
-        "savefig.bbox": "tight",
-        "savefig.pad_inches": 0.12,
-        "svg.fonttype": "path",
-        "pdf.fonttype": 42,
-        "figure.constrained_layout.use": True,
-    })
+    mpl.rcParams.update(
+        {
+            "font.family": family,
+            "font.size": 9,
+            "text.color": INK,
+            "figure.facecolor": PAPER,
+            "axes.facecolor": PAPER,
+            "savefig.facecolor": PAPER,
+            "axes.titlesize": 9.5,
+            "axes.titleweight": "semibold",
+            "axes.titlelocation": "left",
+            "axes.titlepad": 6,
+            "axes.labelsize": 8.5,
+            "axes.labelcolor": MUTED,
+            "axes.edgecolor": MUTED,
+            "axes.linewidth": 0.6,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.grid": True,
+            "axes.grid.axis": "y",
+            "axes.axisbelow": True,
+            "axes.prop_cycle": mpl.cycler(color=list(CATEGORICAL)),
+            "axes.xmargin": 0.02,
+            "grid.color": GRID,
+            "grid.linewidth": 0.6,
+            "xtick.color": MUTED,
+            "ytick.color": MUTED,
+            "xtick.labelsize": 8,
+            "ytick.labelsize": 8,
+            "xtick.major.size": 3,
+            "xtick.major.width": 0.6,
+            "ytick.major.size": 0,
+            "ytick.major.pad": 4,
+            "lines.linewidth": 1.8,
+            "lines.markersize": 5,
+            "patch.linewidth": 0,
+            "legend.frameon": False,
+            "legend.fontsize": 8,
+            "image.cmap": "house_seq",
+            "figure.dpi": 150,
+            "savefig.dpi": 300,
+            "savefig.bbox": "tight",
+            "savefig.pad_inches": 0.12,
+            "svg.fonttype": "path",
+            "pdf.fonttype": 42,
+            "figure.constrained_layout.use": True,
+        }
+    )
     return family
 
 
 def headline(fig, title, subtitle=None):
     """Title and subtitle laid out above constrained axes."""
     fig.get_layout_engine().set(rect=(0, 0, 1, 0.86 if subtitle else 0.9))
-    fig.text(0.0, 0.985, title, ha="left", va="top", fontsize=12,
-             fontweight="semibold", color=INK)
+    fig.text(
+        0.0,
+        0.985,
+        title,
+        ha="left",
+        va="top",
+        fontsize=12,
+        fontweight="semibold",
+        color=INK,
+    )
     if subtitle:
-        fig.text(0.0, 0.915, subtitle, ha="left", va="top",
-                 fontsize=8.5, color=MUTED)
+        fig.text(
+            0.0,
+            0.915,
+            subtitle,
+            ha="left",
+            va="top",
+            fontsize=8.5,
+            color=MUTED,
+        )
     return fig
 
 
 def source_line(fig, text):
     """Add the source line (data, size, seed) at the bottom left."""
-    fig.text(0.0, -0.02, text, ha="left", va="top", fontsize=7,
-             color=MUTED)
+    fig.text(0.0, -0.02, text, ha="left", va="top", fontsize=7, color=MUTED)
     return fig
 
 
 def label_end(axis, x, y, text, color=INK, **kwargs):
     """Direct label at a line end, with a paper-coloured halo."""
     return axis.annotate(
-        text, (x, y), xytext=(4, 0), textcoords="offset points",
-        va="center", fontsize=8, color=color,
-        path_effects=[patheffects.withStroke(linewidth=3,
-                                             foreground=PAPER)],
+        text,
+        (x, y),
+        xytext=(4, 0),
+        textcoords="offset points",
+        va="center",
+        fontsize=8,
+        color=color,
+        path_effects=[patheffects.withStroke(linewidth=3, foreground=PAPER)],
         **kwargs,
     )
 

@@ -44,8 +44,9 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--month", help="one month, e.g. 2024-03")
-    parser.add_argument("--from-folder", type=Path,
-                        help="copy matching files from this folder")
+    parser.add_argument(
+        "--from-folder", type=Path, help="copy matching files from this folder"
+    )
     args = parser.parse_args()
 
     sources = yaml.safe_load(SOURCES.read_text(encoding="utf-8"))
@@ -56,14 +57,14 @@ def main():
             continue
         for kind, entry in kinds.items():
             path = OUT / f"{kind}_{month}.parquet"
-            local = (args.from_folder / path.name
-                     if args.from_folder else None)
+            local = args.from_folder / path.name if args.from_folder else None
             if not path.exists() and local is not None and local.exists():
                 shutil.copy2(local, path)
             if not path.exists():
                 try:
-                    got = gdown.download(id=entry["id"], output=str(path),
-                                         quiet=False)
+                    got = gdown.download(
+                        id=entry["id"], output=str(path), quiet=False
+                    )
                 except Exception as error:  # gdown raises on private files
                     got = None
                     reason = str(error).splitlines()[0]
@@ -75,16 +76,27 @@ def main():
             size = path.stat().st_size
             expected = entry.get("bytes")
             if expected is not None and size != expected:
-                problems.append(f"{month} {kind}: {size} bytes, "
-                                f"expected {expected}")
-            rows.append([month, kind, path.name, size, sha256(path),
-                         dt.date.today().isoformat()])
+                problems.append(
+                    f"{month} {kind}: {size} bytes, expected {expected}"
+                )
+            rows.append(
+                [
+                    month,
+                    kind,
+                    path.name,
+                    size,
+                    sha256(path),
+                    dt.date.today().isoformat(),
+                ]
+            )
 
-    with (OUT / "MANIFEST.csv").open("w", newline="",
-                                    encoding="utf-8") as handle:
+    with (OUT / "MANIFEST.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
         out = csv.writer(handle)
-        out.writerow(["month", "kind", "file", "bytes", "sha256",
-                      "downloaded"])
+        out.writerow(
+            ["month", "kind", "file", "bytes", "sha256", "downloaded"]
+        )
         out.writerows(rows)
     print(f"{len(rows)} files recorded in {OUT / 'MANIFEST.csv'}")
     for problem in problems:
