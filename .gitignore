@@ -8,6 +8,7 @@ data/processed/
 !archive/v0-baseline/data/Top500.csv
 !data/reference/*.csv
 !docs/*.csv
+!data/MANIFEST.csv
 
 # Python
 __pycache__/
