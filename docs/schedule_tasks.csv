@@ -1,19 +1,19 @@
 day,phase,task,hours,output
 1,0 Setup and data,"Create venv, install, pin requirements.txt",1.5,requirements.txt
 1,0 Setup and data,Add pre-commit with ruff and nbstripout,1.0,.pre-commit-config.yaml
-1,0 Setup and data,Start the torrent download of the 12 monthly files,1.0,download running
+1,0 Setup and data,Run download_data.py (route A); ask for missing months,1.0,download running
 1,0 Setup and data,Read docs/audit and the plan; list open questions,1.5,notes
 1,0 Setup and data,Fetch the v0 member list and archive it under data/reference,1.0,data/reference/
-2,0 Setup and data,"Write the streaming .zst extractor (fields, dropped-line counter)",3.0,redditnet/extract.py
-2,0 Setup and data,Unit tests on a synthetic .zst file,2.0,tests/test_extract.py
+2,0 Setup and data,"Loader for route-A Parquet into typed monthly tables",3.0,redditnet/extract.py
+2,0 Setup and data,Unit tests for the loader on synthetic Parquet,2.0,tests/test_extract.py
 2,0 Setup and data,Write the download guide into the README,1.0,README Data section
-3,0 Setup and data,Verify torrent completion and record SHA-256 in a manifest,1.0,data/manifest.csv
-3,0 Setup and data,Pass 1: subreddit activity counts for all six months,1.0,interim/subreddit_counts
-3,0 Setup and data,"Build the activity-ranked universe (500 and 1,000); compare with v0 list",2.0,data/reference/universe.csv
+3,0 Setup and data,Check MANIFEST.csv sizes and hashes,1.0,data/manifest.csv
+3,0 Setup and data,Monthly activity counts per subreddit,1.0,results/subreddit_month.csv
+3,0 Setup and data,"Compare the v0 member list with activity inside the 500",2.0,results/universe_check.csv
 3,0 Setup and data,"Draft the datasheet (source, period, fields, gaps)",2.0,docs/datasheet.md
-4,0 Setup and data,"Pass 2: extract the 1,000-subreddit universe to Parquet",1.0,interim/*.parquet
+4,0 Setup and data,"Write typed interim Parquet per month",1.0,interim/*.parquet
 4,0 Setup and data,Salted-hash pseudonymisation of authors,1.5,redditnet/privacy.py
-4,0 Setup and data,"Coverage audit per month ([deleted] share, ID gaps)",2.5,results/coverage.csv
+4,0 Setup and data,"Coverage checks per month against v0 printed counts",2.5,results/coverage.csv
 4,0 Setup and data,Row counts and hashes for every stage,1.0,results/manifest.json
 5,0 Setup and data,Aggregate author x subreddit x month,2.0,processed/interactions.parquet
 5,0 Setup and data,Tests for aggregation and joins,1.5,tests/test_aggregate.py
@@ -48,7 +48,7 @@ day,phase,task,hours,output
 15,2 Network,Compare with Olson and Neal (2015),2.0,notes
 16,2 Network,Monthly networks and community alignment,4.0,results/monthly.csv
 16,2 Network,Figure: community flow across months,2.0,fig07
-17,2 Network,"Sensitivity runs (top 2%, 500 vs 1,000, binary vs count)",3.0,results/sensitivity.csv
+17,2 Network,"Sensitivity runs (top 2%, inactivity cut, binary vs count)",3.0,results/sensitivity.csv
 17,2 Network,Robustness table,3.0,table
 18,2 Network,Figure: community-ordered co-membership matrix,3.0,fig05
 18,2 Network,Figure: community meta-graph,3.0,fig06
