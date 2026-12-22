@@ -113,13 +113,15 @@ June interaction reaches any training statistic.
 | 2024-02 | 42,453,175 | 4,406,763 |
 | 2024-03 | 45,682,497 | 4,568,010 |
 | 2024-04 | 43,923,936 | 4,503,347 |
-| 2024-05 | 32,987,387 | 3,860,043 |
+| 2024-05 (v0 file) | 32,987,387 | 3,860,043 |
+| 2024-05 (rebuilt) | 42,244,296 | 4,439,510 |
 | 2024-06 | 41,114,082 | 4,559,616 |
 
-May has about 25% fewer rows and 14% fewer users than the other
-months, while the raw May dump is the same size as the others. The v0
-extraction of May is therefore suspected to be incomplete; May is
-being re-extracted from the raw dump before any analysis.
+The v0 May comments file was found to be the first 32,987,387 rows of
+the raw dump, identical for all 9.48 million user-subreddit pairs, and
+to stop at 2024-05-25 02:20 UTC. May was rebuilt from the raw dump with
+the same filters before any analysis (42,244,296 rows); every analysis
+uses the rebuilt file. May submissions matched the dump exactly.
 
 ## 7. Deviations
 
