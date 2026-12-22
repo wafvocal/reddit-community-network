@@ -7,6 +7,7 @@ data/processed/
 *.csv
 !archive/v0-baseline/data/Top500.csv
 !data/reference/*.csv
+!docs/*.csv
 
 # Python
 __pycache__/
