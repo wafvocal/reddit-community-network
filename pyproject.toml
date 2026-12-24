@@ -12,6 +12,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "plotly>=6.5",
+    "nbformat>=5.10",
+    "nbconvert>=7.16",
+    "ipykernel>=6.29",
     "polars>=1.30",
     "pyarrow>=18",
     "numpy>=2.0",
@@ -61,6 +64,11 @@ select = [
     "E", "W", "F", "I", "N", "D", "UP", "B", "SIM", "C4",
     "PTH", "NPY", "RUF",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# The report generator holds Markdown: table rows cannot wrap, and APA
+# page ranges use en dashes.
+"scripts/build_report.py" = ["E501", "W505", "RUF001"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
