@@ -14,8 +14,8 @@ how each result will be judged.
 
 1. **RQ1. Structure.** Which groups of the 500 subreddits share
    more users than a degree-preserving null model (BiCM) predicts at a
-   false discovery rate of 0.05, and are they stable across seeds, resolution and the six
-   months?
+   false discovery rate of 0.05, and are they stable across seeds,
+   resolution and the six months?
 2. **RQ2. Predictive validity of backbones.** Which backbone method
    (BiCM, noise-corrected, disparity, plain cosine, and the v0 inverted
    filter as a known-bad control), built only from earlier months,
@@ -143,3 +143,12 @@ uses the rebuilt file. May submissions matched the dump exactly.
   learned, testable comparison. To stay within 4 days, the
   comments-only and April-tuning sensitivity runs are dropped and two
   buffers are used. Affects RQ6 only; no result had been computed.
+- **24 December 2026.** Before any RQ2 result, the backbone test was
+  limited to a random sample of 200,000 eligible users per origin
+  month, the same size as the join model. Scoring every user would need
+  dense matrices of about 4 million users by 500 subreddits per method.
+  Eligible users were active at t and made at least one join in t + 1.
+  The bootstrap intervals are over this sample.
+- **24 December 2026.** The plan wording "share significantly more  <!-- prose-ok -->
+  users" was changed to name the test level (false discovery rate
+  0.05). The test itself is unchanged.
