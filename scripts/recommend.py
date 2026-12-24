@@ -216,7 +216,9 @@ def main():
                 "users": t.height,
                 "ndcg": t["ndcg"].mean(),
                 "recall": t["recall"].mean(),
-                "auc": t["auc"].mean(),
+                # AUC scores the model's full ranking, which re-ranking
+                # of the top 10 does not change, so it is left blank.
+                "auc": t["auc"].mean() if name in best else None,
                 "outside_share": t["outside_share"].mean(),
                 "outside_recall": t["outside_recall"].drop_nans().mean(),
             }

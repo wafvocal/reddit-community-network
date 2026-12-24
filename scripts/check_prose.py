@@ -1,7 +1,8 @@
 """Flag vague, informal or inflated words in the project's prose.
 
-Checks README.md, docs/*.md and the daily audits, skipping code
-blocks and inline code. docs/archive and the v0 audit reports are
+Checks README.md, docs/*.md, the daily audits and the Markdown cells
+of the report notebook (main.ipynb), skipping code blocks and inline
+code. docs/archive and the v0 audit reports are
 left out because they quote the v0 text. A line that ends with
 ``<!-- prose-ok -->`` is skipped, for a word used in a defined
 technical sense. Exits 1 if anything is flagged.
@@ -13,6 +14,7 @@ Usage::
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -49,6 +51,8 @@ BANNED = [
     "extensive",
     "cutting-edge",
     "state-of-the-art",
+    "key",
+    "novel",
 ]
 PATTERN = re.compile(
     r"\b(" + "|".join(re.escape(w) for w in BANNED) + r")\b",
@@ -77,14 +81,30 @@ def default_paths() -> list[Path]:
         and p.name not in SKIP
     ]
     daily = sorted((ROOT / "docs" / "audit" / "daily").glob("*.md"))
-    return [ROOT / "README.md", *sorted(docs), *daily]
+    return [ROOT / "README.md", *sorted(docs), *daily, ROOT / "main.ipynb"]
+
+
+def read_lines(path: Path) -> list[str]:
+    """Return the prose lines of a Markdown file or a notebook."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix != ".ipynb":
+        return text.splitlines()
+    cells = json.loads(text)["cells"]
+    lines = []
+    for cell in cells:
+        if cell["cell_type"] == "markdown":
+            source = cell["source"]
+            if isinstance(source, list):
+                source = "".join(source)
+            lines.extend(source.splitlines())
+    return lines
 
 
 def check_file(path: Path) -> list[str]:
     """Return one message per flagged word or dash in ``path``."""
     problems = []
     in_code = False
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = read_lines(path)
     for number, line in enumerate(lines, start=1):
         if line.lstrip().startswith("```"):
             in_code = not in_code

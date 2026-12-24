@@ -130,3 +130,28 @@ def test_split_is_boolean_and_lists_skip_training_subreddits():
     used = np.take_along_axis(rows.toarray(), top, axis=1)
     finite = np.isfinite(np.take_along_axis(masked, top, axis=1))
     assert not (used & finite).any()
+
+
+def test_target_rows_never_reach_the_network_structure():
+    """Backbone, partition and gateways ignore target-month rows."""
+    inter, n, m = toy(users=600, subs=10)
+    other = pl.concat(
+        [
+            inter.filter(pl.col("month") != "2024-03"),
+            toy(seed=9, users=600, subs=10)[0].filter(
+                pl.col("month") == "2024-03"
+            ),
+        ]
+    )
+    cfg = {
+        "network": {"bh_q": 0.05, "leiden": {"resolution": 1.0, "seeds": 3}},
+        "gateways": {
+            "bh_q": 0.05,
+            "min_movers": 1,
+            "null_for_features": "activity",
+        },
+    }
+    a = rec.structure(inter, n, m, TRAIN, cfg)
+    b = rec.structure(other, n, m, TRAIN, cfg)
+    for key in ("weights", "labels", "gateway"):
+        assert np.array_equal(a[key], b[key])
