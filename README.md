@@ -207,8 +207,7 @@ and an interactive explorer.
 
 ## Results so far
 
-Each figure below comes with a line on how to read it. Every number
-is in a file in `results/`.
+Every number below comes from a file in `results/`.
 
 ### Activity is concentrated
 
@@ -254,11 +253,10 @@ Cosine similarity without any filter predicts next-month joins best
 (mean AUC 0.829), followed by the disparity filter (0.797) and
 popularity alone (0.799). The two backbones that correct for size,
 BiCM (0.681) and noise-corrected (0.674), score below popularity. The
-v0 inverted filter scores 0.430, below chance, as a broken filter
-should. Every planned pair of methods differs in all four months after
-a Holm correction (`results/backbone_test_pairs.csv`). Correcting for
-size removes the signal that best predicts joins: people join big
-subreddits.
+v0 inverted filter, the known-bad control, scores 0.430, below
+chance. Every planned pair of methods differs in all four months after
+a Holm correction (`results/backbone_test_pairs.csv`). The likely reason is that both corrections remove subreddit size, and
+users mostly join large subreddits.
 
 ### Gateways and bridges (RQ3, RQ4)
 
@@ -270,7 +268,8 @@ its own community. Larger points send users into more other
 communities. The named subreddits are the eight largest gateways.
 
 The registered null for gateways accounts only for subreddit size, and
-under it 34% to 38% of all pairs pass, which says little. A second null
+under it 34% to 38% of all pairs pass, too many to single out any
+subreddit. A second null
 that also accounts for how many subreddits each user joins keeps 13% to
 14% of pairs. Under that null, subreddits that bridge communities are
 more often gateways: Spearman 0.34 (95% CI 0.24 to 0.43) between the
@@ -286,7 +285,8 @@ difference is 0.038 (95% CI 0.038 to 0.039). By SHAP share, activity
 features carry 52% of the model, structure 37% and roles 11%; the
 candidate's size alone carries 39% (`results/join_model_shap.csv`).
 The validated backbone predicts poorly on its own (RQ2) but adds to a
-model that already knows size. SHAP describes the model, not cause.
+model that already knows size. SHAP values describe what the model
+uses; they do not show cause.
 
 ### Figure style
 
