@@ -254,9 +254,14 @@ def matrix_figure(weights, labels, title, source):
     for b in bounds:
         ax.axhline(b, color=viz.INK, lw=0.5)
         ax.axvline(b, color=viz.INK, lw=0.5)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    ax.set_xlabel("subreddits, grouped by community")
+    edges = np.r_[-0.5, bounds, len(labels) - 0.5]
+    mids = (edges[:-1] + edges[1:]) / 2
+    wide = np.diff(edges) >= 15  # skip labels on very small blocks
+    ax.set_xticks(mids[wide], [f"C{c + 1}" for c in np.nonzero(wide)[0]])
+    ax.set_yticks(mids[wide], [f"C{c + 1}" for c in np.nonzero(wide)[0]])
+    ax.tick_params(length=0)
+    ax.grid(False)
+    ax.set_xlabel("subreddits, grouped by community (C1 largest)")
     bar = fig.colorbar(image, ax=ax, shrink=0.7)
     bar.set_label("log(observed / expected shared users)")
     viz.headline(fig, title, "Blank cells: pairs not in the BiCM backbone")
@@ -264,7 +269,7 @@ def matrix_figure(weights, labels, title, source):
     return fig
 
 
-def metagraph_figure(weights, labels, names, title, source, top=3):
+def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
     """Draw communities as nodes linked by backbone density.
 
     Parameters
@@ -278,7 +283,10 @@ def metagraph_figure(weights, labels, names, title, source, top=3):
     title, source : str
         Takeaway title and source line.
     top : int
-        Subreddits named per community, by strength.
+        Subreddits named per community.
+    users : numpy.ndarray, optional
+        Users per subreddit; if given, communities are named by their
+        largest subreddits, otherwise by summed log-lift.
 
     Returns
     -------
@@ -295,7 +303,7 @@ def metagraph_figure(weights, labels, names, title, source, top=3):
     angle = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, k, endpoint=False)
     xy = np.c_[np.cos(angle), np.sin(angle)]
     size = onehot.sum(0)
-    strength = weights.sum(axis=1)
+    strength = weights.sum(axis=1) if users is None else users
 
     fig, ax = viz.new_figure(viz.FULL, 4.6)
     off = density[np.triu_indices(k, 1)]
@@ -322,8 +330,10 @@ def metagraph_figure(weights, labels, names, title, source, top=3):
     for c in range(k):
         members = np.nonzero(labels == c)[0]
         lead = members[np.argsort(-strength[members])][:top]
+        n = int(size[c])
         text = (
-            f"{int(size[c])} subreddits, {density[c, c]:.0%} linked\n"
+            f"C{c + 1}: {n} subreddit{'s' if n != 1 else ''}, "
+            f"{density[c, c]:.0%} of pairs linked\n"
             + ", ".join(names[m] for m in lead)
         )
         ha = (

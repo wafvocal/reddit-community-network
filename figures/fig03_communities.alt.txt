@@ -1,0 +1,1 @@
+Network of 7 community nodes on a circle, sized by number of subreddits; line width shows the share of cross-community pairs kept in the backbone.

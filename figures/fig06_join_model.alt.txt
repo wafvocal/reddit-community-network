@@ -1,0 +1,1 @@
+Bar chart of SHAP shares by feature: candidate_size 39%; bicm_log_lift 21%; gateway_edges 12%; within_z 7%; user_breadth 7%; same_community_share 4%; user_activity 4%; participation 3%; candidate_growth 3%

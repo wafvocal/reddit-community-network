@@ -45,7 +45,7 @@ def fig01(cfg, results, out):
     title = f"The most active 1% of users make {top}% of all actions"
     source = (
         f"Reddit comments and posts, Jan-Jun 2024, "
-        f"{tails['users']:,} users after bot removal. "
+        f"{tails['users']:,} users after bot removal.\n"
         "Tail fit: discrete power law above x_min. A lognormal and a "
         "truncated power law both fit better (likelihood-ratio p < 1e-30)."
     )
@@ -89,7 +89,7 @@ def fig02(cfg, results, out):
         )
         + "."
     )
-    viz.save(fig, "fig02_backbone_test", out, alt=alt)
+    viz.save(fig, "fig04_backbone_test", out, alt=alt)
 
 
 def fig03(cfg, results, out):
@@ -119,7 +119,7 @@ def fig03(cfg, results, out):
         "within-community z-score, point size by gateway score. The eight "
         "largest gateways are named."
     )
-    viz.save(fig, "fig03_roles_gateways", out, alt=alt)
+    viz.save(fig, "fig05_roles_gateways", out, alt=alt)
 
 
 def fig04(cfg, results, out):
@@ -149,7 +149,7 @@ def fig04(cfg, results, out):
         "darker cells show higher log-lift, blank cells are pairs outside "
         "the backbone."
     )
-    viz.save(fig, "fig04_backbone_matrix", out, alt=alt)
+    viz.save(fig, "fig02_backbone_matrix", out, alt=alt)
 
 
 def fig05(cfg, results, out):
@@ -164,18 +164,26 @@ def fig05(cfg, results, out):
     title = f"Users overlap most within {k} communities and less across them"
     source = (
         "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
-        "1.0. Named: the three subreddits with the largest summed "
-        "log-lift in each community."
+        "1.0.\nEach community is named by its three largest subreddits "
+        "(most users)."
     )
+    users = np.load(ROOT / cfg["paths"]["processed"] / "network_pooled.npz")[
+        "sub_degree"
+    ]
     fig = metagraph_figure(
-        weights, labels, table["subreddit"].to_list(), title, source
+        weights,
+        labels,
+        table["subreddit"].to_list(),
+        title,
+        source,
+        users=users[table["sub_id"].to_numpy()],
     )
     alt = (
         f"Network of {k} community nodes on a circle, sized by number of "
         "subreddits; line width shows the share of cross-community pairs "
         "kept in the backbone."
     )
-    viz.save(fig, "fig05_communities", out, alt=alt)
+    viz.save(fig, "fig03_communities", out, alt=alt)
 
 
 def fig06(cfg, results, out):
@@ -187,7 +195,7 @@ def fig06(cfg, results, out):
     groups = table.group_by("group").agg(pl.col("share").sum())
     share = dict(groups.iter_rows())
     title = (
-        f"Size matters most, but network structure carries "
+        f"Subreddit size leads; network structure carries "
         f"{share['structure']:.0%} of the join model"
     )
     model = pl.read_csv(results / "join_model.csv")
