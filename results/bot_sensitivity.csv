@@ -1,0 +1,3 @@
+network,users,max_rel_degree_error,kept_edges,edges_in_both,jaccard_with_main,botname_accounts_added
+main,13513621,5.317287648713273e-13,28152,28152,1.0,1691
+with botname accounts,13515312,6.092731497313791e-13,28234,28122,0.995,1691
