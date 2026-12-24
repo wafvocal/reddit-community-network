@@ -16,7 +16,12 @@ import numpy as np
 import polars as pl
 
 from redditnet import config, viz
-from redditnet.figures import activity_figure
+from redditnet.figures import (
+    activity_figure,
+    backbone_figure,
+    matrix_figure,
+    role_figure,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -51,12 +56,109 @@ def fig01(cfg, results, out):
     viz.save(fig, "fig01_activity", out, alt=alt)
 
 
+def fig02(cfg, results, out):
+    """Draw figure 2: which backbone predicts next-month joins."""
+    path = results / "backbone_test.csv"
+    if not path.exists():
+        return
+    table = pl.read_csv(path)
+    mean = table.group_by("method").agg(pl.col("auc").mean()).sort("auc")
+    best = mean.row(-1, named=True)
+    bicm = mean.filter(pl.col("method") == "bicm")["auc"].item()
+    pop = mean.filter(pl.col("method") == "popularity")["auc"].item()
+    names = {"cosine": "Cosine", "disparity": "The disparity filter"}
+    title = (
+        f"{names.get(best['method'], best['method'])} predicts joins best; "
+        f"BiCM ({bicm:.2f}) trails popularity alone ({pop:.2f})"
+    )
+    origins = table["origin"].n_unique()
+    users = table["users"].max()
+    source = (
+        f"Reddit, 500 subreddits. Backbones built from January to t; joins "
+        f"in t + 1 for {origins} origin months, {users:,} sampled users "
+        "each. Mean AUC printed at the right."
+    )
+    fig = backbone_figure(table, title, source)
+    alt = (
+        "Dot plot of AUC for next-month joins by backbone method, one dot "
+        "per origin month. Means: "
+        + "; ".join(
+            f"{r['method']} {r['auc']:.3f}" for r in mean.iter_rows(named=True)
+        )
+        + "."
+    )
+    viz.save(fig, "fig02_backbone_test", out, alt=alt)
+
+
+def fig03(cfg, results, out):
+    """Draw figure 3: roles and gateways."""
+    table = pl.read_csv(results / "communities.csv")
+    column = "gateway_score_activity"
+    if column not in table.columns:
+        return
+    rho = (
+        pl.read_csv(results / "roles_gateways.csv")
+        .filter(pl.col("null") == "activity")
+        .row(0, named=True)
+    )
+    title = (
+        "Subreddits that bridge communities are more often gateways "
+        f"(Spearman {rho['spearman_rho']:.2f})"
+    )
+    source = (
+        f"BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution 1.0. "
+        f"Gateways: activity null, any of four origin months. 95% CI "
+        f"{rho['ci_low']:.2f} to {rho['ci_high']:.2f} over subreddits. "
+        "Dotted lines: role boundaries of Guimera and Amaral (2005)."
+    )
+    fig = role_figure(table, 8, title, source, column)
+    alt = (
+        "Scatter of 500 subreddits: participation coefficient against "
+        "within-community z-score, point size by gateway score. The eight "
+        "largest gateways are named."
+    )
+    viz.save(fig, "fig03_roles_gateways", out, alt=alt)
+
+
+def fig04(cfg, results, out):
+    """Draw figure 4: the backbone ordered by community."""
+    processed = ROOT / cfg["paths"]["processed"]
+    path = processed / "backbones_pooled.npz"
+    if not path.exists():
+        return
+    weights = np.load(path)["bicm"]
+    table = pl.read_csv(results / "communities.csv")
+    labels = table.sort("sub_id")["community_r1.0"].to_numpy()
+    summary = (
+        pl.read_csv(results / "community_summary.csv")
+        .filter(pl.col("resolution") == 1.0)
+        .row(0, named=True)
+    )
+    k = summary["communities"]
+    title = f"The validated backbone splits into {k} communities"
+    source = (
+        f"BiCM backbone of Jan-Jun 2024 ({int((weights > 0).sum() // 2):,} "
+        f"pairs). Leiden consensus of 20 seeds, modularity "
+        f"{summary['modularity']:.3f}."
+    )
+    fig = matrix_figure(weights, labels, title, source)
+    alt = (
+        f"Matrix of 500 by 500 subreddits ordered into {k} communities; "
+        "darker cells show higher log-lift, blank cells are pairs outside "
+        "the backbone."
+    )
+    viz.save(fig, "fig04_backbone_matrix", out, alt=alt)
+
+
 def main():
     """Draw every figure whose results exist."""
     cfg = config.load()
     results = ROOT / cfg["paths"]["results"]
     out = ROOT / cfg["paths"]["figures"]
     fig01(cfg, results, out)
+    fig02(cfg, results, out)
+    fig03(cfg, results, out)
+    fig04(cfg, results, out)
 
 
 if __name__ == "__main__":

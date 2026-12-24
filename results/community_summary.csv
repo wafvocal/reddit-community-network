@@ -1,4 +1,4 @@
-resolution,communities,largest_share,modularity,seed_ari_min,seed_ari_mean,q_shuffled_mean,z_vs_shuffled,q_rewired_mean,z_vs_rewired
-1.0,7,0.248,0.233,0.545,0.706,0.1745,21.1,0.0761,104.6
-0.75,5,0.428,0.34,0.446,0.707,0.2943,27.7,0.25,1766563341659426.2
-1.25,9,0.216,0.1755,0.498,0.727,0.1255,26.5,0.0549,157.7
+resolution,communities,largest_share,modularity,seed_ari_min,seed_ari_mean,q_shuffled_mean,z_vs_shuffled,null_shuffled_one_community,q_rewired_mean,z_vs_rewired,null_rewired_one_community
+1.0,7,0.248,0.233,0.545,0.706,0.1745,21.1,0,0.0758,167.1,0
+0.75,5,0.428,0.34,0.446,0.707,0.2943,27.7,0,0.25,,19
+1.25,9,0.216,0.1755,0.498,0.727,0.1255,26.5,0,0.0549,174.6,0

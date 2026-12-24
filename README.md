@@ -85,6 +85,21 @@ updates Olson & Neal's (2015) map with 2024 data.
 
 ## Approach
 
+```mermaid
+flowchart LR
+    A[Monthly comments and posts<br/>500 subreddits, Jan to Jun 2024] --> B[Hash authors<br/>remove bots]
+    B --> C[User by subreddit<br/>matrix]
+    C --> D[Five backbones<br/>BiCM, noise-corrected,<br/>disparity, cosine, v0]
+    D --> E[Communities and roles<br/>Leiden consensus]
+    D --> F[Backbone test<br/>joins in month t + 1]
+    C --> G[Gateway test<br/>moves A to B]
+    E --> H[Bridges vs gateways]
+    G --> H
+    D --> I[Join model<br/>LightGBM, ablation, SHAP]
+    E --> I
+    G --> I
+```
+
 1. **Data.** Twelve monthly files of comments and submissions, checked
    against a SHA-256 manifest; authors replaced by salted hashes; bots
    removed by a named list and rules checked by hand.
@@ -100,7 +115,9 @@ updates Olson & Neal's (2015) map with 2024 data.
    possible next subreddits; AUC and Recall@10 with paired bootstrap
    intervals and a Holm correction.
 5. **Gateways.** Moves from A to B between consecutive months, tested
-   with a one-tailed Poisson null and a 5% false discovery rate.
+   with a one-tailed Poisson null and a 5% false discovery rate. The
+   registered null accounts for subreddit size only; a second null
+   also accounts for how many subreddits each user joins.
 6. **Recommenders.** Train January to April, tune on May, test on June:
    popularity, item kNN, EASE and RP3beta, plus a gateway-aware
    re-ranking whose weight is fixed on May by a written rule.

@@ -158,6 +158,10 @@ def main():
                 for r, p_holm in zip(pairs, adjusted, strict=True):
                     r["p_holm"] = float(p_holm)
                 pair_rows.extend(pairs)
+        # Save after each origin so a failure keeps finished months.
+        results = ROOT / cfg["paths"]["results"]
+        pl.DataFrame(rows).write_csv(results / "backbone_test.csv")
+        pl.DataFrame(pair_rows).write_csv(results / "backbone_test_pairs.csv")
 
     results = ROOT / cfg["paths"]["results"]
     pl.DataFrame(rows).write_csv(results / "backbone_test.csv")

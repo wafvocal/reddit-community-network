@@ -59,10 +59,15 @@ def null_z(weights, q, resolution, rng):
         out[f"q_{name}_mean"] = round(float(values.mean()), 4)
         # Leiden can put every null graph in one community, so every
         # null scores 1 - resolution and the spread is zero. A z-score
-        # is then undefined; the null is reported as degenerate.
+        # is then undefined; the null is reported as degenerate. Even
+        # one collapsed run makes the spread meaningless, so z is left
+        # out.
         sd = values.std(ddof=1)
+        collapsed = np.isclose(values, 1 - resolution).any()
         out[f"z_vs_{name}"] = (
-            round(float((q - values.mean()) / sd), 1) if sd > 1e-9 else None
+            round(float((q - values.mean()) / sd), 1)
+            if sd > 1e-9 and not collapsed
+            else None
         )
         out[f"null_{name}_one_community"] = int(
             np.isclose(values, 1 - resolution).sum()
