@@ -51,13 +51,29 @@ follow [Semantic Versioning](https://semver.org/).
 - Figures 2 to 4, a report rubric and a pre-commit check for vague
   words in prose.
 - Daily audit logs for days 1 to 3.
+- Registered sensitivity analyses: comments only, top 2% of users
+  removed, false discovery rate 0.01, unweighted edges, roles across
+  backbones, the exact hypergeometric gateway test, NDCG@10 and a
+  two-action join rule for the backbone test, and the join model on
+  April joins and on 100,000 users.
+- Ten-split stability test of the monthly communities.
+- Null counts for every source file.
+- Recommenders (popularity, item kNN, EASE, RP3beta) with
+  gateway-aware MMR re-ranking, tuned on May and tested once on June,
+  with leakage tests.
+- Figures 5 to 8 and three interactive Plotly companions.
+- Technical report notebook (`main.ipynb`) built from `results/`.
 
 ### Changed
 - Code follows PEP 8 at 79 characters, with numpy-style docstrings
   wrapped at 72; ruff and pre-commit enforce it.
 - The package moved to a `src/` layout.
-- The README now covers value, novelty, questions, approach, data and
-  ethics, reproduction and known limitations.
+- The README is a research report: summary, key findings, background,
+  questions, data, methods, results with sensitivity, limitations and
+  reproduction.
+- Charts use a white Datawrapper-style theme with a blue, orange and
+  teal palette; figures are numbered 1 to 8 and communities are
+  labelled C1 to C7 by their largest subreddits.
 - The MIT licence was removed by the author (24 December 2026); the
   repository currently has no licence.
 - Long runs process one origin month per process to stay within memory.
@@ -66,6 +82,7 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Participation coefficient of nodes with no edges was 1; it is now 0.
+- The join model's test set no longer includes users seen in training.
 - Join-model features no longer build a 15 GB dense matrix; they are
   computed in chunks.
 - Null-model z-scores are left out when a null run collapses to one
