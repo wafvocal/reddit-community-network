@@ -39,7 +39,7 @@ def evaluate(model, train, joins, users, k, rerank=None):
     for start in range(0, users.size, CHUNK):
         part = users[start : start + CHUNK]
         rows = train[part]
-        candidates = ~rows.toarray()
+        candidates = rows.toarray() == 0  # unused in training
         positives = joins[part].toarray()
         scores = rec.score(model, rows)
         auc, _, _ = user_metrics(scores, candidates, positives, k)

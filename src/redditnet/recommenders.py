@@ -65,8 +65,10 @@ def split(inter, n_users, n_subs, train_months, target, min_train=2):
     """
     if target in train_months:
         raise ValueError("the target month is a training month")
-    train = incidence(inter, n_users, n_subs, train_months).tocsr()
-    after = incidence(inter, n_users, n_subs, [target]).tocsr()
+    # Boolean, not int32: callers negate these matrices.
+    train = incidence(inter, n_users, n_subs, train_months).astype(bool)
+    after = incidence(inter, n_users, n_subs, [target]).astype(bool)
+    train, after = train.tocsr(), after.tocsr()
     joins = (after > train).tocsr()
     breadth = np.asarray(train.sum(axis=1)).ravel()
     n_joins = np.asarray(joins.sum(axis=1)).ravel()

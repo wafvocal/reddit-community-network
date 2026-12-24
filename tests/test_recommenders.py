@@ -111,3 +111,22 @@ def test_list_metrics_on_a_known_list():
     assert row["ndcg"] == pytest.approx(1 / (1 + 1 / np.log2(3)))
     assert row["outside_share"] == 0.5
     assert row["outside_recall"] == 0.0
+
+
+def test_split_is_boolean_and_lists_skip_training_subreddits():
+    """Training rows are boolean, so no list repeats a used subreddit.
+
+    An int32 matrix would make ``~rows`` bitwise, mark every subreddit
+    a candidate and let used subreddits fill the list.
+    """
+    inter, n, m = toy()
+    train, joins, eligible = rec.split(inter, n, m, TRAIN, "2024-03")
+    assert train.dtype == bool and joins.dtype == bool
+    rows = train[eligible]
+    model = rec.fit("item_knn", train, {"k": 5})
+    scores = rec.score(model, rows)
+    masked = np.where(rows.toarray() == 0, scores, -np.inf)
+    top = np.argsort(-masked, axis=1, kind="stable")[:, :3]
+    used = np.take_along_axis(rows.toarray(), top, axis=1)
+    finite = np.isfinite(np.take_along_axis(masked, top, axis=1))
+    assert not (used & finite).any()
