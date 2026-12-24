@@ -228,8 +228,15 @@ def save(fig, name, folder="figures", alt=None):
     """Save PNG (300 dpi), SVG and PDF, plus an alt-text sidecar."""
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
+    # No dates and a fixed SVG id salt, so an unchanged figure redraws
+    # byte for byte and git shows only real changes.
+    plt.rcParams["svg.hashsalt"] = "redditnet"
     for ext in ("png", "svg", "pdf"):
-        fig.savefig(out / f"{name}.{ext}")
+        meta = {"Date": None} if ext in ("svg", "pdf") else None
+        if ext == "pdf":
+            meta["CreationDate"] = None
+            del meta["Date"]
+        fig.savefig(out / f"{name}.{ext}", metadata=meta)
     if alt:
         (out / f"{name}.alt.txt").write_text(
             alt.rstrip() + "\n", encoding="utf-8"
