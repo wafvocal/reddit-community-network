@@ -3,7 +3,7 @@
 import numpy as np
 import scipy.sparse as sp
 
-from redditnet.joinfeatures import FEATURES, GROUPS, sample_pairs
+from redditnet.joinfeatures import FEATURES, GROUPS, pair_sums, sample_pairs
 
 
 def test_sample_keeps_joins_and_skips_history():
@@ -27,3 +27,14 @@ def test_feature_groups_partition_features():
     grouped = [f for group in GROUPS.values() for f in group]
     assert sorted(FEATURES) == sorted(grouped)
     assert len(set(FEATURES)) == len(FEATURES)
+
+
+def test_pair_sums_match_full_product():
+    """Chunked pair sums equal the matching cells of X @ W."""
+    rng = np.random.default_rng(3)
+    x = sp.csr_matrix((rng.random((30, 8)) < 0.4).astype(float))
+    w = rng.random((8, 8))
+    rows = rng.integers(0, 30, 100)
+    cols = rng.integers(0, 8, 100)
+    full = (x @ w)[rows, cols]
+    assert np.allclose(pair_sums(x, w, rows, cols, chunk=7), full)

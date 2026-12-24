@@ -17,7 +17,6 @@ feature uses months up to t only:
 
 import numpy as np
 import polars as pl
-import scipy.sparse as sp
 
 from redditnet import communities as cm
 from redditnet.backbones import bicm
@@ -73,6 +72,30 @@ def origin_structure(inter, n_users, n_subs, origin, months, cfg):
         "gateway": gateway["gateway"].astype(float),
         "size_prev": np.asarray(cur_prev.sum(axis=0)).ravel(),
     }
+
+
+def pair_sums(x, weights, rows, cols, chunk=200_000):
+    """Return (x @ weights)[rows, cols] without the full product.
+
+    Parameters
+    ----------
+    x : scipy.sparse.csr_matrix
+        Users by subreddits.
+    weights : numpy.ndarray
+        Subreddits by subreddits.
+    rows, cols : numpy.ndarray
+        User and candidate of each pair.
+    chunk : int
+        Pairs per step.
+    """
+    out = np.empty(len(rows))
+    for start in range(0, len(rows), chunk):
+        r = rows[start : start + chunk]
+        c = cols[start : start + chunk]
+        users, inverse = np.unique(r, return_inverse=True)
+        product = np.asarray(x[users] @ weights)
+        out[start : start + chunk] = product[inverse, c]
+    return out
 
 
 def sample_pairs(history, joins, users, negatives, rng):
@@ -139,16 +162,12 @@ def build_origin(inter, n_users, n_subs, origin, months, cfg, rng):
 
     cur = current.astype(float).tocsr()
     breadth = np.asarray(cur.sum(axis=1)).ravel()
-    # Per-pair sums over the user's month-t subreddits: row of (X W).
-    x = cur[rows]
-    lift = np.asarray(x.multiply(s["weights"][:, cols].T).sum(axis=1)).ravel()
-    gateways = np.asarray(
-        x.multiply(s["gateway"][:, cols].T).sum(axis=1)
-    ).ravel()
-    member = sp.csr_matrix(np.eye(int(s["labels"].max()) + 1)[s["labels"]])
-    in_comm = np.asarray(
-        (cur[rows] @ member).multiply(member[cols]).sum(axis=1)
-    ).ravel()
+    # Per-pair sums over the user's month-t subreddits, taken from the
+    # row of X @ W for the candidate. Chunks keep the dense rows small.
+    member = np.eye(int(s["labels"].max()) + 1)[s["labels"]]
+    lift = pair_sums(cur, s["weights"], rows, cols)
+    gateways = pair_sums(cur, s["gateway"], rows, cols)
+    in_comm = pair_sums(cur, member @ member.T, rows, cols)
 
     acts = (
         inter.filter(pl.col("month") == origin)
