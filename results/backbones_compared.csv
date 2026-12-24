@@ -1,0 +1,6 @@
+method,edges,density,edges_shared_with_bicm,jaccard_with_bicm
+bicm,28152,0.2257,28152,1.0
+noise_corrected,42024,0.3369,18898,0.3685
+disparity,18578,0.1489,10182,0.2786
+cosine,124525,0.9982,28152,0.2261
+v0_inverted,105947,0.8493,17970,0.1547
