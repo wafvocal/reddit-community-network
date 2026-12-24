@@ -13,10 +13,10 @@ pass through.
 
 **Status: v1 in progress.** The analysis plan was fixed and tagged
 ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result was
-computed. Results for RQ1 to RQ4 and RQ6 are below. RQ5, the recommenders and
-the gateway-aware re-ranking, has no result yet; it and the report
-come next. Changes to the plan made
-after it was tagged are listed, with reasons, in its deviations log.
+computed. Results for RQ1 to RQ4 and RQ6 are below. RQ5, the
+recommenders and the gateway-aware re-ranking, has no result yet; it and
+the report come next. Changes to the plan made after it was tagged are
+listed, with reasons, in its deviations log.
 
 ## Why it matters
 
@@ -44,8 +44,9 @@ that publishes only subreddit-level aggregates.
 ## What is new
 
 Network backbones are usually judged by how they look; this project
-judges them by what they predict. Two parts are new on Reddit, as far
-as the literature search found ([docs/audit/novelty_value.md](docs/audit/novelty_value.md)):
+judges them by what they predict. Two parts are new on Reddit, as far as
+the literature search found
+([docs/audit/novelty_value.md](docs/audit/novelty_value.md)):
 
 1. **A time-split test of backbone methods.** Five backbones (BiCM,
    noise-corrected, disparity, plain cosine, and the inverted filter of
@@ -234,14 +235,14 @@ null model predicts; darker means a larger excess. Dense squares on the
 diagonal are communities.
 
 The BiCM test keeps 28,152 of 124,750 pairs (22.6%). Leiden finds 7
-communities with modularity 0.233, far above graphs with shuffled weights (z = 21) or rewired edges
-(z = 167). At resolution 0.75, 19 of 20 rewired graphs fall into one
-community, so no z-score is reported there. The communities are not
-stable by the plan's rule: each month agrees with the pooled partition
-at an adjusted Rand index of 0.62 to 0.66, while two random halves of
-the same month agree at 0.74 to 0.92 (`results/community_stability.csv`).
-Months split into 9 to 12 communities, so the pooled map merges finer
-monthly structure.
+communities with modularity 0.233, far above graphs with shuffled
+weights (z = 21) or rewired edges (z = 167). At resolution 0.75, 19 of
+20 rewired graphs fall into one community, so no z-score is reported
+there. The communities are not stable by the plan's rule: each month
+agrees with the pooled partition at an adjusted Rand index of 0.62 to
+0.66, while two random halves of the same month agree at 0.74 to 0.92
+(`results/community_stability.csv`). Months split into 9 to 12
+communities, so the pooled map merges finer monthly structure.
 
 ### Which backbone predicts where users go (RQ2)
 
@@ -253,16 +254,18 @@ month scores above one they did not join. 0.5 is chance.
 
 Cosine similarity without any filter predicts next-month joins best
 (mean AUC 0.829), followed by the disparity filter (0.797) and
-popularity alone (0.799). The two backbones that correct for size,
-BiCM (0.681) and noise-corrected (0.674), score below popularity. The
-v0 inverted filter, the known-bad control, scores 0.430, below
-chance. In AUC, every planned pair of methods differs in all four months after
-a Holm correction over 1,000 bootstrap draws
-(`results/backbone_test_pairs.csv`). In recall at 10, one pair does
-not: disparity and cosine in April (adjusted p = 0.07). The disparity
-filter is no better than popularity alone: their AUCs do not differ in
-February or April. The gap is consistent with both corrections removing subreddit size,
-since size alone reaches AUC 0.799.
+popularity alone (0.799). The two backbones that correct for size, BiCM
+(0.681) and noise-corrected (0.674), score below popularity. The v0
+inverted filter, the known-bad control, scores 0.430, below chance. In
+AUC, every planned pair of methods differs in all four months after a
+Holm correction over 1,000 bootstrap draws
+(`results/backbone_test_pairs.csv`). In recall at 10, one pair does not:
+disparity and cosine in April (adjusted p = 0.07). The popularity
+baseline was added after the first origin month and is tested as a
+separate Holm family. The disparity filter is no better than it: the
+AUCs of disparity and popularity do not differ in February or April. The
+gap is consistent with both corrections removing subreddit size, since
+size alone reaches AUC 0.799.
 
 ### Gateways and bridges (RQ3, RQ4)
 
@@ -275,14 +278,14 @@ communities. The named subreddits are the eight largest gateways.
 
 The registered null for gateways accounts only for subreddit size, and
 under it 34% to 38% of all pairs pass, too many to single out any
-subreddit. A second null
-that also accounts for how many subreddits each user joins keeps 13% to
-14% of pairs. The second null was added after the first results were seen (see the
-plan's deviations log), so results under it are exploratory.
-Subreddits that bridge communities are more often gateways under both
-nulls: Spearman 0.37 (95% CI 0.29 to 0.44) under the registered null
-and 0.34 (0.24 to 0.43) under the second, between the participation
-coefficient and the gateway score (`results/roles_gateways.csv`).
+subreddit. A second null that also accounts for how many subreddits each
+user joins keeps 13% to 14% of pairs. The second null was added after
+the first results were seen (see the plan's deviations log), so results
+under it are exploratory. Subreddits that bridge communities are more
+often gateways under both nulls: Spearman 0.37 (95% CI 0.29 to 0.44)
+under the registered null and 0.34 (0.24 to 0.43) under the second,
+between the participation coefficient and the gateway score
+(`results/roles_gateways.csv`).
 
 ### What predicts a join (RQ6)
 

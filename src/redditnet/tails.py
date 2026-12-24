@@ -54,7 +54,7 @@ def fit_tail(values):
     out = {
         "xmin": float(fit.power_law.xmin),
         "alpha": float(fit.power_law.alpha),
-        "alpha_se": float(fit.power_law.sigma),
+        "alpha_se": float(fit.power_law.standard_err),
         "n_tail": int((np.asarray(values) >= fit.power_law.xmin).sum()),
     }
     for other in ("lognormal", "truncated_power_law", "exponential"):

@@ -5,10 +5,13 @@ independent data-scientist agent that had not seen the work; it ran
 pytest (69 passed) and ruff (clean) and checked every README number
 against `results/`.
 
-Days 2 and 3 do not close yet. Methods, results and prose score 3. The
-fixes below answer the results and prose findings; methods needs a
-second grading pass, because two analyses (the activity null and the
-popularity baseline) were added after first results were seen.
+On the first pass, days 2 and 3 did not close: methods, results and
+prose scored 3. After the fixes in `cb1f27b`, the same grader re-scored
+every dimension at 4 and days 2 and 3 close. Methods reached 4 because
+the registered decision rules are unchanged and applied as written,
+and the two analyses added after first results were seen (the activity
+null and the popularity baseline) are reported as exploratory next to
+the registered results.
 
 ## Scores
 
@@ -16,10 +19,10 @@ popularity baseline) were added after first results were seen.
 |---|---|---|---|
 | 1 | Code | 4 | modules documented and tested; the plan's leakage tests were missing (B4) |
 | 2 | Data processes | 4 | every origin uses months up to t only; no leakage found |
-| 3 | Methods and statistics | 3 | Holm, the gateway test and AUC under negative sampling are correct; two analyses were added after results were seen |
-| 4 | Results | 3 | numbers match the CSVs; two claims went beyond them (B1, B2) |
+| 3 | Methods and statistics | 3, then 4 | Holm, the gateway test and AUC under negative sampling are correct; two analyses were added after results were seen |
+| 4 | Results | 3, then 4 | numbers match the CSVs; two claims went beyond them (B1, B2) |
 | 5 | Figures | 4 | figures 2 to 4 have alt text, a reading guide and a source line |
-| 6 | Prose | 3 | plain, but with two inaccurate phrasings and one broken wrap |
+| 6 | Prose | 3, then 4 | plain, but with two inaccurate phrasings and one broken wrap |
 | 7 | Organization | 4 | deviations dated before the results they affect; one commit per step |
 
 ## Findings
@@ -35,11 +38,13 @@ popularity baseline) were added after first results were seen.
 | B7 | Minor | README, RQ1 | the collapsed null at resolution 0.75 not disclosed | fixed |
 | B8 | Minor | README, RQ6 | training months ambiguous | fixed: origins and target months named |
 | B9 | Minor | README | bootstrap draws not stated | fixed: 1,000 draws |
-| B10 | Minor | pytest | 466 warnings, mostly from NEMtropy's numba code | open |
+| B10 | Minor | pytest | 466 warnings | fixed: 461 came from powerlaw and 4 from NEMtropy, both filtered in `pyproject.toml`; `tails.py` now reads `standard_err`; 1 warning left |
+| N1 | Minor | README, RQ2 | the popularity baseline not marked as added after first results | fixed |
+| N2 | Minor | README | lines past 72 columns | fixed: prose rewrapped |
+| N3 | Minor | README, RQ2 | "their AUCs" did not name the pair | fixed: disparity and popularity |
 
 ## Gate
 
-- [ ] No dimension below 4 (methods, results and prose at 3; re-grade
-  pending)
+- [x] No dimension below 4 (after the re-grade)
 - [x] No open Critical finding
 - [x] ruff and pytest pass

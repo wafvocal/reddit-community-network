@@ -73,3 +73,9 @@ quote-style = "double"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Warnings raised inside NEMtropy and powerlaw, not by this package.
+filterwarnings = [
+    "ignore::numba.core.errors.NumbaExperimentalFeatureWarning",
+    # powerlaw reads its own deprecated sigma property internally.
+    "ignore:Standard error for the MLE:DeprecationWarning",
+]
