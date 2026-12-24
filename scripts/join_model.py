@@ -114,11 +114,22 @@ def main():
     )
     processed = ROOT / cfg["paths"]["processed"]
     results = ROOT / cfg["paths"]["results"]
-    inter = pl.read_parquet(
-        ROOT / cfg["paths"]["interim"] / "interactions.parquet"
-    )
-    n_users = int(inter["user_id"].max()) + 1
     n_subs = cfg["universe"]["size"]
+    needed = jm["train_origins"] + jm["test_origins"]
+    if args.build:
+        needed = [args.build]
+    missing = [
+        o
+        for o in needed
+        if not (processed / f"join_features_{o}.parquet").exists()
+    ]
+    # The interactions table is only needed to build features.
+    inter, n_users = None, 0
+    if missing:
+        inter = pl.read_parquet(
+            ROOT / cfg["paths"]["interim"] / "interactions.parquet"
+        )
+        n_users = int(inter["user_id"].max()) + 1
 
     if args.build:
         # Seed from the origin, so each month can be built in its own
@@ -140,6 +151,15 @@ def main():
     del inter
     train = pl.concat([tables[o] for o in jm["train_origins"]])
     test = pl.concat([tables[o] for o in jm["test_origins"]])
+    # Test only on users never seen in training, so the held-out set
+    # is new in both time and users.
+    overlap = test["user_id"].is_in(train["user_id"].unique().implode())
+    print(
+        f"dropping {test.filter(overlap)['user_id'].n_unique():,} test "
+        "users who also appear in training",
+        flush=True,
+    )
+    test = test.filter(~overlap)
     y = test["joined"].to_numpy()
     ablated = [f for f in FEATURES if f in GROUPS["activity"]]
 

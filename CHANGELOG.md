@@ -30,8 +30,27 @@ follow [Semantic Versioning](https://semver.org/).
 - Design for an interpretable join-prediction model (LightGBM with a
   structure ablation and SHAP); plan tagged `analysis-plan-v3`.
 - CITATION.cff and this changelog.
-- MIT licence for the code and documentation (not the data or the v0
-  notebooks).
+- Interaction pipeline: monthly aggregation, salted 64-bit author
+  hashes, bot rules with a hand-checked precision table, and a
+  sensitivity run that keeps name-flagged accounts (backbone Jaccard
+  0.995).
+- Grouped BiCM fit with near-exact and NEMtropy checks, convergence
+  warnings and a count of normal-tail fallbacks.
+- Activity tail and inequality analysis (figure 1).
+- Five backbones (BiCM, noise-corrected, disparity, cosine, v0
+  inverted) built as weight matrices of the same shape.
+- Leiden consensus communities with shuffled and rewired null models,
+  participation coefficient, within-community z and a month-by-month
+  stability test against split halves.
+- Rolling-origin test of the backbones on next-month joins, with a
+  popularity baseline, paired bootstrap intervals and Holm correction.
+- Gateway test under the registered size null and an activity null,
+  and the correlation between bridging role and gateway score.
+- Join-prediction model (LightGBM) with a structure ablation, a
+  logistic check and SHAP values.
+- Figures 2 to 4, a report rubric and a pre-commit check for vague
+  words in prose.
+- Daily audit logs for days 1 to 3.
 
 ### Changed
 - Code follows PEP 8 at 79 characters, with numpy-style docstrings
@@ -39,10 +58,18 @@ follow [Semantic Versioning](https://semver.org/).
 - The package moved to a `src/` layout.
 - The README now covers value, novelty, questions, approach, data and
   ethics, reproduction and known limitations.
+- The MIT licence was removed by the author (24 December 2026); the
+  repository currently has no licence.
+- Long runs process one origin month per process to stay within memory.
 - The schedule is 40 hours over four days. Infomap, embeddings,
   implicit ALS, user segmentation and the explorer moved to v2.
 
 ### Fixed
+- Participation coefficient of nodes with no edges was 1; it is now 0.
+- Join-model features no longer build a 15 GB dense matrix; they are
+  computed in chunks.
+- Null-model z-scores are left out when a null run collapses to one
+  community.
 - The v0 May comments file stopped at 2024-05-25 02:20 UTC (78% of the
   month). May is rebuilt from the raw dump by
   `scripts/rebuild_month.py`; the truncated file is kept for reference.
