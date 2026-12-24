@@ -18,6 +18,7 @@ Writes ``results/join_model.csv``, ``results/join_model_ablation.csv``
 and ``results/join_model_shap.csv``.
 """
 
+import argparse
 from pathlib import Path
 
 import lightgbm as lgb
@@ -97,6 +98,13 @@ def bootstrap_auc_difference(users, y, a, b, reps, rng):
 
 def main():
     """Build features, fit, test, ablate and explain."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--build",
+        metavar="ORIGIN",
+        help="only build and cache the features of one origin month",
+    )
+    args = parser.parse_args()
     cfg = config.load()
     jm = cfg["join_model"]
     months = cfg["study"]["months"]
@@ -112,6 +120,17 @@ def main():
     n_users = int(inter["user_id"].max()) + 1
     n_subs = cfg["universe"]["size"]
 
+    if args.build:
+        # Seed from the origin, so each month can be built in its own
+        # process and the result does not depend on the order.
+        key = months.index(args.build)
+        rng = np.random.default_rng(
+            np.random.SeedSequence(seed, spawn_key=(key,))
+        )
+        features_for(
+            args.build, inter, n_users, n_subs, months, cfg, rng, processed
+        )
+        return
     tables = {
         o: features_for(
             o, inter, n_users, n_subs, months, cfg, build_rng, processed

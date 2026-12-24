@@ -15,6 +15,7 @@ Writes ``results/backbone_test.csv`` (one row per origin and method)
 and ``results/backbone_test_pairs.csv`` (one row per origin and pair).
 """
 
+import argparse
 from itertools import combinations
 from pathlib import Path
 
@@ -41,6 +42,15 @@ FAMILIES = {
 }
 
 
+def merge(path, rows, origins):
+    """Write rows, keeping rows of origins not rerun in this call."""
+    new = pl.DataFrame(rows)
+    if path.exists():
+        old = pl.read_csv(path).filter(~pl.col("origin").is_in(origins))
+        new = pl.concat([old, new], how="diagonal_relaxed")
+    new.sort("origin").write_csv(path)
+
+
 def history_backbones(inter, n_users, n_subs, months, q, alpha):
     """Return every backbone built from the given months."""
     matrix = incidence(inter, n_users, n_subs, months)
@@ -54,12 +64,14 @@ def main():
     cfg = config.load()
     bt = cfg["backbone_test"]
     months = cfg["study"]["months"]
-    # Separate streams: the user sample does not depend on how many
-    # bootstrap draws come before it.
-    sample_rng, boot_rng = (
-        np.random.default_rng(s)
-        for s in np.random.SeedSequence(cfg["study"]["seed"]).spawn(2)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--origin",
+        action="append",
+        help="run only these origin months; rows for others are kept",
     )
+    args = parser.parse_args()
+    origins = args.origin or bt["origins"]
     inter = pl.read_parquet(
         ROOT / cfg["paths"]["interim"] / "interactions.parquet",
         columns=["user_id", "sub_id", "month"],
@@ -68,7 +80,17 @@ def main():
     n_subs = cfg["universe"]["size"]
 
     rows, pair_rows = [], []
-    for origin in bt["origins"]:
+    results = ROOT / cfg["paths"]["results"]
+    for origin in origins:
+        # Streams depend on the origin only, so one origin can be rerun
+        # alone, and the user sample does not depend on the bootstrap.
+        key = bt["origins"].index(origin)
+        sample_rng, boot_rng = (
+            np.random.default_rng(s)
+            for s in np.random.SeedSequence(
+                cfg["study"]["seed"], spawn_key=(key,)
+            ).spawn(2)
+        )
         seen = months[: months.index(origin) + 1]
         weights = history_backbones(
             inter,
@@ -159,13 +181,8 @@ def main():
                     r["p_holm"] = float(p_holm)
                 pair_rows.extend(pairs)
         # Save after each origin so a failure keeps finished months.
-        results = ROOT / cfg["paths"]["results"]
-        pl.DataFrame(rows).write_csv(results / "backbone_test.csv")
-        pl.DataFrame(pair_rows).write_csv(results / "backbone_test_pairs.csv")
-
-    results = ROOT / cfg["paths"]["results"]
-    pl.DataFrame(rows).write_csv(results / "backbone_test.csv")
-    pl.DataFrame(pair_rows).write_csv(results / "backbone_test_pairs.csv")
+        merge(results / "backbone_test.csv", rows, origins)
+        merge(results / "backbone_test_pairs.csv", pair_rows, origins)
 
 
 if __name__ == "__main__":
