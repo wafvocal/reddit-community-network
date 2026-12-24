@@ -1,0 +1,2 @@
+comparison,auc_difference,ci_low,ci_high,bootstrap_reps,excludes_zero
+full minus ablated (structure and roles),0.0377,0.0369,0.0387,200,true

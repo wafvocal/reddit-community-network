@@ -1,0 +1,4 @@
+model,features,trees,train_pairs,test_pairs,test_users,test_join_rate,auc,average_precision
+lightgbm_full,9,857,6242857,2002855,96922,0.0322,0.8713,0.2963
+lightgbm_ablated,4,1076,6242857,2002855,96922,0.0322,0.8336,0.2296
+logistic_full,9,,6242857,2002855,96922,0.0322,0.8654,0.2814
