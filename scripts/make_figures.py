@@ -17,12 +17,15 @@ import polars as pl
 
 from redditnet import config, viz
 from redditnet.figures import (
+    REC_NAMES,
     activity_figure,
     backbone_figure,
     matrix_figure,
     metagraph_figure,
+    recommender_figure,
     role_figure,
     shap_figure,
+    tradeoff_figure,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -212,6 +215,64 @@ def fig06(cfg, results, out):
     viz.save(fig, "fig06_join_model", out, alt=alt)
 
 
+def fig07(cfg, results, out):
+    """Draw figure 7: recommender accuracy and discovery in June."""
+    path = results / "recommender_test.csv"
+    if not path.exists():
+        return
+    table = pl.read_csv(path)
+    lead = table.filter(pl.col("model").str.ends_with("_gateway_mmr"))[
+        "model"
+    ][0].removesuffix("_gateway_mmr")
+    best = table.filter(~pl.col("model").str.ends_with("_gateway_mmr")).sort(
+        "ndcg", descending=True
+    )
+    pop = table.filter(pl.col("model") == "popularity").row(0, named=True)
+    top = best.row(0, named=True)
+    title = (
+        f"{REC_NAMES[top['model']]} ranks June joins best "
+        f"(NDCG@10 {top['ndcg']:.3f} against {pop['ndcg']:.3f} "
+        "for popularity)"
+    )
+    source = (
+        f"Reddit, 500 subreddits. Trained on Jan-May 2024, "
+        f"{top['users']:,} sampled users with a June join."
+    )
+    fig = recommender_figure(table, lead, title, source)
+    alt = "Two bar panels by model: " + "; ".join(
+        f"{r['model']} NDCG {r['ndcg']:.3f}, outside {r['outside_share']:.0%}"
+        for r in table.iter_rows(named=True)
+    )
+    viz.save(fig, "fig07_recommenders", out, alt=alt)
+
+
+def fig08(cfg, results, out):
+    """Draw figure 8: the accuracy-discovery trade-off of re-ranking."""
+    path = results / "recommender_lambda.csv"
+    if not path.exists():
+        return
+    curve = pl.read_csv(path)
+    june = curve.filter(pl.col("stage") == "June").sort("lambda")
+    base = june.row(0, named=True)
+    pick = june.filter(pl.col("chosen")).row(0, named=True)
+    title = (
+        f"Re-ranking moves {pick['outside_share']:.0%} of the list outside "
+        f"the home community (from {base['outside_share']:.0%}) at "
+        f"{1 - pick['ndcg'] / base['ndcg']:.0%} less NDCG"
+    )
+    source = (
+        f"Reddit, 500 subreddits. Model: {REC_NAMES[base['model']]}; "
+        "re-ranking of the top 50 candidates by gateway MMR."
+    )
+    fig = tradeoff_figure(curve, title, source)
+    alt = "Trade-off curve, June: " + "; ".join(
+        f"lambda {r['lambda']:.1f}: NDCG {r['ndcg']:.3f}, outside "
+        f"{r['outside_share']:.0%}"
+        for r in june.iter_rows(named=True)
+    )
+    viz.save(fig, "fig08_rerank_tradeoff", out, alt=alt)
+
+
 def main():
     """Draw every figure whose results exist."""
     cfg = config.load()
@@ -223,6 +284,8 @@ def main():
     fig04(cfg, results, out)
     fig05(cfg, results, out)
     fig06(cfg, results, out)
+    fig07(cfg, results, out)
+    fig08(cfg, results, out)
 
 
 if __name__ == "__main__":

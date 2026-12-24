@@ -429,3 +429,148 @@ def shap_figure(table, title, source):
     )
     viz.source_line(fig, source)
     return fig
+
+
+REC_NAMES = {
+    "popularity": "Popularity",
+    "item_knn": "Item kNN",
+    "ease": "EASE",
+    "rp3beta": "RP3beta",
+}
+
+
+def recommender_figure(table, lead, title, source):
+    """Draw June accuracy and discovery for each recommender.
+
+    Parameters
+    ----------
+    table : polars.DataFrame
+        ``results/recommender_test.csv``.
+    lead : str
+        The re-ranked model's name, as in ``table``.
+    title, source : str
+        Takeaway title and source line.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    reranked = f"{lead}_gateway_mmr"
+    names = dict(REC_NAMES)
+    names[reranked] = f"{REC_NAMES[lead]} + gateway re-ranking"
+    order = (
+        table.filter(pl.col("model") != reranked)
+        .sort("ndcg")["model"]
+        .to_list()
+    )
+    order = [reranked, *order]  # re-ranked list at the bottom
+    colors = {
+        "popularity": viz.SECOND,
+        lead: viz.ACCENT,
+        reranked: viz.THIRD,
+    }
+    fig, axes = viz.new_figure(viz.FULL, 3.0, ncols=2, sharey=True)
+    panels = [
+        ("ndcg", "NDCG@10"),
+        ("outside_share", "top 10 outside the home community"),
+    ]
+    for ax, (col, label) in zip(axes, panels, strict=True):
+        for y, model in enumerate(order):
+            value = table.filter(pl.col("model") == model)[col][0]
+            ax.barh(y, value, height=0.6, color=colors.get(model, viz.CONTEXT))
+            fmt = f"{value:.3f}" if col == "ndcg" else f"{value:.0%}"
+            ax.annotate(
+                fmt,
+                (value, y),
+                xytext=(4, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=8,
+                color=viz.INK,
+            )
+        ax.set_xlabel(label)
+        ax.grid(axis="x")
+        ax.grid(axis="y", visible=False)
+        ax.set_xlim(0, table[col].max() * 1.22)
+    axes[1].xaxis.set_major_formatter(
+        mticker.PercentFormatter(1.0, decimals=0)
+    )
+    axes[0].set_yticks(range(len(order)), [names[m] for m in order])
+    axes[0].set_title("a  Accuracy", loc="left", fontweight="bold")
+    axes[1].set_title("b  Discovery", loc="left", fontweight="bold")
+    viz.headline(
+        fig,
+        title,
+        "June 2024 joins. NDCG@10 is higher when joined subreddits sit "
+        "nearer the top of the list of 10",
+    )
+    viz.source_line(fig, source)
+    return fig
+
+
+def tradeoff_figure(curve, title, source):
+    """Draw NDCG@10 against discovery for each re-ranking lambda.
+
+    Parameters
+    ----------
+    curve : polars.DataFrame
+        ``results/recommender_lambda.csv``.
+    title, source : str
+        Takeaway title and source line.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    fig, ax = viz.new_figure(viz.FULL, 3.4)
+    for stage, color in (("May", viz.CONTEXT), ("June", viz.THIRD)):
+        rows = curve.filter(pl.col("stage") == stage).sort("lambda")
+        ax.plot(
+            rows["outside_share"],
+            rows["ndcg"],
+            color=color,
+            lw=1.6,
+            marker="o",
+            ms=4,
+            zorder=2,
+        )
+        viz.label_end(
+            ax,
+            rows["outside_share"][-1],
+            rows["ndcg"][-1],
+            "May (tuning)" if stage == "May" else "June (test)",
+            color=viz.MUTED if stage == "May" else viz.INK,
+        )
+        if stage == "June":
+            for r in rows.iter_rows(named=True):
+                ax.annotate(
+                    f"\u03bb {r['lambda']:.1f}",
+                    (r["outside_share"], r["ndcg"]),
+                    xytext=(0, -9),
+                    textcoords="offset points",
+                    ha="center",
+                    va="top",
+                    fontsize=7,
+                    color=viz.MUTED,
+                )
+            pick = rows.filter(pl.col("chosen"))
+            ax.scatter(
+                pick["outside_share"],
+                pick["ndcg"],
+                s=70,
+                facecolor="none",
+                edgecolor=viz.INK,
+                lw=1.2,
+                zorder=3,
+            )
+    ax.set_xlabel("share of the top 10 outside the user's home community")
+    ax.set_ylabel("NDCG@10")
+    ax.xaxis.set_major_formatter(mticker.PercentFormatter(1.0, decimals=0))
+    viz.headline(
+        fig,
+        title,
+        "Each point is one re-ranking weight \u03bb; the circle marks the "
+        "weight chosen on May by the 5% rule",
+    )
+    viz.source_line(fig, source)
+    return fig
