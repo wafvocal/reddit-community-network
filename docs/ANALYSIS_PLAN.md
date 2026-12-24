@@ -13,8 +13,8 @@ how each result will be judged.
 ## 1. Research questions
 
 1. **RQ1. Structure.** Which groups of the 500 subreddits share
-   significantly more users than a degree-preserving null model (BiCM)
-   predicts, and are they stable across seeds, resolution and the six
+   more users than a degree-preserving null model (BiCM) predicts at a
+   false discovery rate of 0.05, and are they stable across seeds, resolution and the six
    months?
 2. **RQ2. Predictive validity of backbones.** Which backbone method
    (BiCM, noise-corrected, disparity, plain cosine, and the v0 inverted

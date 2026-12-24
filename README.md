@@ -67,9 +67,10 @@ updates Olson & Neal's (2015) map with 2024 data.
 
 ## Research questions
 
-1. **Structure.** Which groups of subreddits share significantly more
-   users than a degree-preserving null model predicts, and do they hold
-   across seeds, resolution and the six months?
+1. **Structure.** Which groups of subreddits share more users than a
+   degree-preserving null model predicts, at a false discovery rate of
+   0.05, and do they hold across seeds, resolution and the six
+   months?
 2. **Predictive validity.** Which backbone method, built from earlier
    months, best predicts the new subreddits users join next month?
 3. **Gateways.** Which subreddits do users pass through when they join
