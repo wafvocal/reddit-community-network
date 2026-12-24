@@ -21,15 +21,18 @@ Yet the same validated structure adds information once size is known:
 in a model of who joins which subreddit, it raises the AUC from 0.83
 to 0.87. Subreddits that bridge communities are more often gateways
 (Spearman 0.34 to 0.37). The communities found in the pooled six months
-do not hold month to month. For platforms, size predicts most of where users go next, and the
-validated structure adds a measurable part.
+do not hold month to month. Re-ranking recommendations towards gateway
+subreddits raises the share outside a user's home community from 50%
+to 61% at a 3% loss in NDCG@10. For platforms, size predicts most of
+where users go next, and the validated structure adds a measurable
+part.
 
-**Status.** Version 1 is in progress. The analysis plan was fixed and
+**Status.** Version 1 is under final review. The analysis plan was fixed and
 tagged ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result
 was computed, and every later change is dated in its deviations log.
-Results for research questions 1 to 4 and 6, with their registered
-sensitivity analyses, are below; question 5 and the full report are in
-progress.
+Results for all six research questions and their registered
+sensitivity analyses are below. The full technical report is
+[`main.ipynb`](main.ipynb).
 
 ## Key findings
 
@@ -46,7 +49,11 @@ progress.
    communities send more users into other communities (Spearman 0.37,
    95% CI 0.29 to 0.44). Which subreddits bridge depends on the
    backbone, so this holds for BiCM roles.
-4. **Pooled communities are not stable month to month.** Seven
+4. **Gateways widen recommendations at a small cost.** Re-ranking the
+   best recommender towards gateway subreddits raises the share of its
+   top 10 outside the user's home community from 50% to 61%. NDCG@10
+   falls from 0.184 to 0.179.
+5. **Pooled communities are not stable month to month.** Seven
    communities separate clearly from null models, but each month
    agrees with them less than two random halves of that month agree
    with each other.
@@ -91,7 +98,7 @@ Reddit, and no null-model test of gateway subreddits
    gateways?
 5. **Discovery.** Does a gateway-aware recommender help users find
    subreddits outside their usual communities, and at what cost in
-   accuracy? *(In progress.)*
+   accuracy?
 6. **Drivers of joining.** In a model of who joins which subreddit, how
    much do network structure and roles add beyond size and activity?
 
@@ -145,6 +152,8 @@ flowchart LR
     D --> I[Join model<br/>LightGBM, ablation, SHAP]
     E --> I
     G --> I
+    E --> J[Recommenders<br/>gateway re-ranking]
+    G --> J
 ```
 
 **Backbone.** A user who posts or comments in a subreddit in a month is
@@ -193,6 +202,17 @@ months February to April and tested on May, on users absent from
 training. An ablation removes the structure and role features, and
 SHAP values (Lundberg & Lee, 2017) show how much each feature
 contributes to the model's predictions.
+
+**Recommenders.** Four recommenders are compared: popularity, item kNN
+(Sarwar et al., 2001), EASE (Steck, 2019) and RP3beta (Paudel et al.,
+2017). They are trained on January to April and tuned on May joins.
+Each is then refitted on January to May and tested once on June joins
+of 200,000 sampled users. The re-ranker follows maximal marginal
+relevance (Carbonell & Goldstein, 1998). From a model's top 50
+candidates it favours subreddits outside the user's home community
+that a gateway edge leads to, with a weight chosen on May. The
+backbone, communities and gateways it uses come from the training
+months only, and two tests check that no June data reach training.
 
 Every primary choice, threshold and decision rule is in
 [docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md).
@@ -308,7 +328,46 @@ contradiction: validated overlap predicts joins poorly on its own
 because it removes size, and it helps once size is supplied separately.
 SHAP values describe what the model uses; they do not show cause.
 
-### 5.5 Sensitivity analyses
+### 5.5 Recommendation and discovery (RQ5)
+
+All three learned recommenders rank June joins above popularity
+(Figure 7). EASE reaches an NDCG@10 of 0.184 and RP3beta 0.182, against
+0.145 for popularity; the gain over popularity is 0.039 for EASE (95% CI
+0.038 to 0.040). Item kNN gains less (0.155). Every comparison with
+popularity passes the Holm correction
+(`results/recommender_pairs.csv`).
+
+![Figure 7](figures/fig07_recommenders.png)
+
+**Figure 7.** Accuracy and reach of each recommender on June 2024
+joins. (a) NDCG@10. (b) Share of each user's top 10 outside their home
+community, the community holding most of their earlier subreddits.
+Models were tuned on May and refitted on January to May. 200,000
+sampled users with at least one June join.
+
+Re-ranking trades a small loss in accuracy for wider lists (Figure 8).
+The rule chose a weight of 0.1 on May. On June it raises the share of
+EASE's top 10 outside the home community from 50% to 61% and finds
+more of the joins made there: recall of those joins rises from 0.233 to
+0.250. NDCG@10 falls by 0.005 (95% CI 0.0046 to 0.0052), or 3%.
+
+![Figure 8](figures/fig08_rerank_tradeoff.png)
+
+**Figure 8.** NDCG@10 against the share of the top 10 outside the
+home community, for each re-ranking weight from 0 to 0.5. Gray: May,
+where the weight was chosen; green: the June test. The circle marks
+the chosen weight.
+
+Two comparisons qualify this result. Popularity places 74% of its list
+outside the home community, more than the re-ranker, yet finds fewer
+of the joins made there (0.232). Reaching outside the home community
+thus does not by itself find the subreddits users join there. RP3beta
+without re-ranking already matches the re-ranked EASE on those joins
+(0.251) at a higher NDCG@10. Re-ranking helped EASE, whose lists stay
+closest to the home community (50% outside); RP3beta was not
+re-ranked, so its gain is untested.
+
+### 5.6 Sensitivity analyses
 
 The analysis plan names one alternative for each main choice. The
 alternatives were run after the main results and were not used to
@@ -361,7 +420,7 @@ Which subreddits count as bridges thus depends on the backbone, and the
 link between bridges and gateways in Section 5.3 is shown for BiCM
 roles only.
 
-### 5.6 Interactive versions
+### 5.7 Interactive versions
 
 Interactive versions of Figures 4 and 5, and a flow diagram of gateway
 movers between communities, are in [docs/interactive/](docs/interactive/)
@@ -376,11 +435,17 @@ as HTML files. Hover over any point to see its subreddit and values.
 - Six months allow four test months for prediction. Seasonal or
   longer-term change cannot be separated from month-to-month noise.
 - Bridging roles depend on the backbone used to compute them (Section
-  5.5), so the role results describe the BiCM backbone only.
+  5.6), so the role results describe the BiCM backbone only.
 - Four registered alternatives were not run within the four days: the
   pooled-history backbone test, the unweighted neighbour score,
   per-origin gateway scores and the recommender's April tuning. They
   are listed in the deviations log.
+- EASE and item kNN chose the last setting in their tuning grids. For
+  EASE the six settings differ by less than 0.001 in May NDCG@10, so
+  a wider grid would change little; item kNN used every neighbour.
+- The recommender scores 200,000 sampled users per month, and "home
+  community" is one community per user; users active across several
+  communities are only partly described by it.
 - The second gateway null and the popularity baseline were added after
   first results were seen; results that depend on them are reported as
   exploratory.
@@ -449,6 +514,11 @@ Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
 rate: A practical and powerful approach to multiple testing. *Journal
 of the Royal Statistical Society: Series B*, *57*(1), 289–300.
 
+Carbonell, J., & Goldstein, J. (1998). The use of MMR, diversity-based
+reranking for reordering documents and producing summaries. In
+*Proceedings of the 21st Annual International ACM SIGIR Conference on
+Research and Development in Information Retrieval* (pp. 335–336).
+
 Clauset, A., Shalizi, C. R., & Newman, M. E. J. (2009). Power-law
 distributions in empirical data. *SIAM Review*, *51*(4), 661–703.
 
@@ -491,14 +561,26 @@ Olson, R. S., & Neal, Z. P. (2015). Navigating the massive world of <!-- prose-o
 reddit: Using backbone networks to map user interests in social media.
 *PeerJ Computer Science*, *1*, e4.
 
+Paudel, B., Christoffel, F., Newell, C., & Bernstein, A. (2017).
+Updatable, accurate, diverse, and scalable recommendations for
+interactive applications. *ACM Transactions on Interactive Intelligent
+Systems*, *7*(1), 1–34.
+
 Saracco, F., Straka, M. J., Di Clemente, R., Gabrielli, A., Caldarelli,
 G., & Squartini, T. (2017). Inferring monopartite projections of
 bipartite networks: An entropy-based approach. *New Journal of
 Physics*, *19*, 053022.
 
+Sarwar, B., Karypis, G., Konstan, J., & Riedl, J. (2001). Item-based
+collaborative filtering recommendation algorithms. In *Proceedings of
+the 10th International Conference on World Wide Web* (pp. 285–295).
+
 Serrano, M. Á., Boguñá, M., & Vespignani, A. (2009). Extracting the
 multiscale backbone of complex weighted networks. *Proceedings of the
 National Academy of Sciences*, *106*(16), 6483–6488.
+
+Steck, H. (2019). Embarrassingly shallow autoencoders for sparse data.
+In *The World Wide Web Conference* (pp. 3251–3257).
 
 Traag, V. A., Waltman, L., & van Eck, N. J. (2019). From Louvain to
 Leiden: Guaranteeing well-connected communities. *Scientific Reports*,
