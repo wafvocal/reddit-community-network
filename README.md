@@ -13,8 +13,9 @@ pass through.
 
 **Status: v1 in progress.** The analysis plan was fixed and tagged
 ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result was
-computed. Results, figures and the report are added as each day's audit
-passes; nothing below reports findings yet.
+computed. Results for RQ1 to RQ4 and RQ6 are below; the recommenders
+and re-ranking (RQ5) and the report come next. Changes to the plan made
+after it was tagged are listed, with reasons, in its deviations log.
 
 ## Why it matters
 
@@ -204,10 +205,93 @@ tasks with hours are in [docs/schedule.csv](docs/schedule.csv). Moved
 to v2: Infomap, subreddit embeddings, implicit ALS, user segmentation
 and an interactive explorer.
 
-## Figures
+## Results so far
+
+Each figure below comes with a line on how to read it. Every number
+is in a file in `results/`.
+
+### Activity is concentrated
+
+![Figure 1](figures/fig01_activity.png)
+
+*How to read it.* Panel a counts users (vertical, log scale) with at
+least a given number of comments and posts (horizontal, log scale);
+a straight line would mean a power law. Panel b ranks users from least
+to most active; the further the curve sags below the diagonal, the more
+unequal the activity.
+
+The most active 1% of the 13.5 million users made 35% of all actions,
+and the median user made 3 (Gini 0.834, 95% CI 0.833 to 0.834). A
+lognormal fits the tail better than a power law (`results/tails.csv`).
+
+### The backbone and its communities (RQ1)
+
+![Figure 4](figures/fig04_backbone_matrix.png)
+
+*How to read it.* Rows and columns are the 500 subreddits, grouped by
+community. A coloured cell is a pair that shares more users than the
+null model predicts; darker means a larger excess. Dense squares on the
+diagonal are communities.
+
+The BiCM test keeps 28,152 of 124,750 pairs (22.6%). Leiden finds 7
+communities with modularity 0.233, far above graphs with shuffled
+weights (z = 21) or rewired edges (z = 167). The communities are not
+stable by the plan's rule: each month agrees with the pooled partition
+at an adjusted Rand index of 0.62 to 0.66, while two random halves of
+the same month agree at 0.74 to 0.92 (`results/community_stability.csv`).
+Months split into 9 to 12 communities, so the pooled map merges finer
+monthly structure.
+
+### Which backbone predicts where users go (RQ2)
+
+![Figure 2](figures/fig02_backbone_test.png)
+
+*How to read it.* Each row is a way of building the network; each dot
+is one month's AUC, the chance that a subreddit the user joined next
+month scores above one they did not join. 0.5 is chance.
+
+Cosine similarity without any filter predicts next-month joins best
+(mean AUC 0.829), followed by the disparity filter (0.797) and
+popularity alone (0.799). The two backbones that correct for size,
+BiCM (0.681) and noise-corrected (0.674), score below popularity. The
+v0 inverted filter scores 0.430, below chance, as a broken filter
+should. Every planned pair of methods differs in all four months after
+a Holm correction (`results/backbone_test_pairs.csv`). Correcting for
+size removes the signal that best predicts joins: people join big
+subreddits.
+
+### Gateways and bridges (RQ3, RQ4)
+
+![Figure 3](figures/fig03_roles_gateways.png)
+
+*How to read it.* Each point is a subreddit. Further right means its
+links spread over more communities; higher means it is more central in
+its own community. Larger points send users into more other
+communities. The named subreddits are the eight largest gateways.
+
+The registered null for gateways accounts only for subreddit size, and
+under it 34% to 38% of all pairs pass, which says little. A second null
+that also accounts for how many subreddits each user joins keeps 13% to
+14% of pairs. Under that null, subreddits that bridge communities are
+more often gateways: Spearman 0.34 (95% CI 0.24 to 0.43) between the
+participation coefficient and the gateway score
+(`results/roles_gateways.csv`).
+
+### What predicts a join (RQ6)
+
+A LightGBM model of whether a user joins a candidate subreddit in June,
+trained on February to April, reaches AUC 0.872 on held-out users. The
+same model without the structure and role features reaches 0.833; the
+difference is 0.038 (95% CI 0.038 to 0.039). By SHAP share, activity
+features carry 52% of the model, structure 37% and roles 11%; the
+candidate's size alone carries 39% (`results/join_model_shap.csv`).
+The validated backbone predicts poorly on its own (RQ2) but adds to a
+model that already knows size. SHAP describes the model, not cause.
+
+### Figure style
 
 Every figure states its finding in the title, uses gray for context and
-one accent, shows intervals and carries a source line
+one accent, shows intervals where they exist and carries a source line
 ([docs/VISUAL_STYLE.md](docs/VISUAL_STYLE.md)).
 
 ## Limitations known in advance
