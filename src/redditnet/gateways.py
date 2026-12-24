@@ -6,9 +6,16 @@ active, the expected number of movers is
 
     E[A, B] = (users active in A at t) x (joins of B) / (active users)
 
-counting only users active at t. Each pair gets a one-tailed Poisson
-test, and the p-values get a Benjamini-Hochberg correction. An edge
-is a gateway when it passes and at least ``min_movers`` users moved.
+counting only users active at t (the ``size`` null, as registered).
+That null ignores that active users join more subreddits, so the
+``activity`` null spreads each user's own joins over subreddits in
+proportion to their share of all joins:
+
+    E[A, B] = (joins by users active in A) x (joins of B) / (all joins)
+
+Each pair gets a one-tailed Poisson test, and the p-values get a
+Benjamini-Hochberg correction. An edge is a gateway when it passes
+and at least ``min_movers`` users moved.
 """
 
 import numpy as np
@@ -17,7 +24,7 @@ from scipy import stats
 from redditnet.bicm import benjamini_hochberg
 
 
-def gateway_test(current, joins, q=0.05, min_movers=20):
+def gateway_test(current, joins, q=0.05, min_movers=20, null="size"):
     """Return observed and expected movers and the gateway decision.
 
     Parameters
@@ -30,6 +37,8 @@ def gateway_test(current, joins, q=0.05, min_movers=20):
         Benjamini-Hochberg false discovery rate.
     min_movers : int
         Smallest number of movers for a gateway.
+    null : {"size", "activity"}
+        Expected-count model (see the module docstring).
 
     Returns
     -------
@@ -44,7 +53,14 @@ def gateway_test(current, joins, q=0.05, min_movers=20):
     observed = (cur.T @ jn).toarray().astype(float)
     in_a = np.asarray(cur.sum(axis=0)).ravel().astype(float)
     joins_b = np.asarray(jn.sum(axis=0)).ravel().astype(float)
-    expected = np.outer(in_a, joins_b) / active.sum()
+    if null == "size":
+        expected = np.outer(in_a, joins_b) / active.sum()
+    elif null == "activity":
+        per_user = np.asarray(jn.sum(axis=1)).ravel().astype(float)
+        joins_by_a = cur.T @ per_user
+        expected = np.outer(joins_by_a, joins_b) / joins_b.sum()
+    else:
+        raise ValueError(f"unknown null: {null}")
 
     # P(X >= observed) for X ~ Poisson(expected).
     log_p = stats.poisson.logsf(observed - 1, expected)

@@ -63,12 +63,14 @@ gateways:
   test_sensitivity: hypergeometric
   bh_q: 0.05
   min_movers: 20
+  null_for_features: activity       # see the plan's deviations log
 
 join_model:
   # RQ6: who joins which subreddit next month, and why.
   model: lightgbm
   model_sensitivity: logistic
   users_per_origin: 200000
+  negatives_per_user: 20            # non-joins sampled per user
   train_origins: ["2024-02", "2024-03", "2024-04"]
   test_origins: ["2024-05"]          # features to May, joins in June
   test_sensitivity: ["2024-04"]

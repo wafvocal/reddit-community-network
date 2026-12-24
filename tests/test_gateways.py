@@ -50,3 +50,20 @@ def test_gateway_score_counts_other_communities():
     )
     labels = np.array([0, 0, 1, 1])
     assert gateways.gateway_score(gateway, labels).tolist() == [1, 1, 0, 1]
+
+
+def test_activity_null_absorbs_heavy_users():
+    """Heavy users who join everywhere make gateways only under size."""
+    rng = np.random.default_rng(4)
+    users, subs = 6000, 12
+    heavy = rng.random(users) < 0.2
+    # Heavy users are active in more subreddits and join more of them.
+    current = sp.csr_matrix(
+        rng.random((users, subs)) < np.where(heavy, 0.5, 0.1)[:, None]
+    )
+    draw = rng.random((users, subs)) < np.where(heavy, 0.3, 0.02)[:, None]
+    joins = (sp.csr_matrix(draw) > current).tocsr()
+    size = gateways.gateway_test(current, joins, null="size")
+    activity = gateways.gateway_test(current, joins, null="activity")
+    assert size["gateway"].sum() > 20
+    assert activity["gateway"].sum() <= 2

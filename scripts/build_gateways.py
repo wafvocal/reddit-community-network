@@ -2,8 +2,8 @@
 
     python scripts/build_gateways.py
 
-RQ3: for each origin month, a Poisson test of every move A to B
-against a null that ignores where users were active
+RQ3: for each origin month, a Poisson test of every move A to B under
+two nulls, the registered size null and the activity null
 (:mod:`redditnet.gateways`). RQ4: the Spearman correlation between a
 subreddit's participation coefficient and its gateway score, with a
 bootstrap interval over subreddits.
@@ -25,6 +25,8 @@ from redditnet.evaluate import next_month, origin_sets
 from redditnet.gateways import gateway_score, gateway_test
 
 ROOT = Path(__file__).resolve().parent.parent
+# "size" is the registered null; "activity" is the logged deviation.
+NULLS = ("size", "activity")
 
 
 def spearman_interval(x, y, reps, rng):
@@ -55,67 +57,74 @@ def main():
     table = pl.read_csv(results / "communities.csv")
     names = table["subreddit"].to_numpy()
 
-    edges, summary = [], []
-    any_gateway = np.zeros((n_subs, n_subs), dtype=bool)
-    for origin in cfg["backbone_test"]["origins"]:
-        _, current, joins = origin_sets(inter, n_users, n_subs, origin, months)
-        res = gateway_test(current, joins, gw["bh_q"], gw["min_movers"])
-        any_gateway |= res["gateway"]
-        a, b = np.nonzero(res["gateway"])
-        edges.append(
-            pl.DataFrame(
+    edges, summary, roles = [], [], []
+    labels = table["community_r1.0"].to_numpy()
+    participation = table["participation"].to_numpy()
+    for null in NULLS:
+        any_gateway = np.zeros((n_subs, n_subs), dtype=bool)
+        for origin in cfg["backbone_test"]["origins"]:
+            _, current, joins = origin_sets(
+                inter, n_users, n_subs, origin, months
+            )
+            res = gateway_test(
+                current, joins, gw["bh_q"], gw["min_movers"], null=null
+            )
+            gate = res["gateway"]
+            any_gateway |= gate
+            a, b = np.nonzero(gate)
+            obs, exp = res["observed"][a, b], res["expected"][a, b]
+            edges.append(
+                pl.DataFrame(
+                    {
+                        "null": null,
+                        "origin": origin,
+                        "target": next_month(origin, months),
+                        "from": names[a],
+                        "to": names[b],
+                        "movers": obs.astype(int),
+                        "expected": exp.round(2),
+                        "lift": (obs / exp).round(3),
+                        "log_p": res["log_p"][a, b],
+                    }
+                )
+            )
+            tested = (~np.eye(n_subs, dtype=bool)) & (res["expected"] > 0)
+            summary.append(
                 {
+                    "null": null,
                     "origin": origin,
-                    "target": next_month(origin, months),
-                    "from": names[a],
-                    "to": names[b],
-                    "movers": res["observed"][a, b].astype(int),
-                    "expected": res["expected"][a, b].round(2),
-                    "lift": (
-                        res["observed"][a, b] / res["expected"][a, b]
-                    ).round(3),
-                    "log_p": res["log_p"][a, b],
+                    "pairs_tested": int(tested.sum()),
+                    "gateways": int(gate.sum()),
+                    "share_of_pairs": round(gate.sum() / tested.sum(), 4),
+                    "movers_on_gateways": int(res["observed"][gate].sum()),
+                    "all_moves": int(res["observed"][tested].sum()),
                 }
             )
+            print(summary[-1], flush=True)
+
+        # RQ4 on the pooled partition at the primary resolution.
+        score = gateway_score(any_gateway, labels)
+        column = "gateway_score" if null == "size" else f"gateway_score_{null}"
+        table = table.with_columns(pl.Series(column, score))
+        rho, low, high = spearman_interval(
+            participation, score.astype(float), 1000, rng
         )
-        tested = (~np.eye(n_subs, dtype=bool)) & (res["expected"] > 0)
-        summary.append(
+        roles.append(
             {
-                "origin": origin,
-                "pairs_tested": int(tested.sum()),
-                "gateways": int(res["gateway"].sum()),
-                "share": round(res["gateway"].sum() / tested.sum(), 4),
-                "movers_on_gateways": int(
-                    res["observed"][res["gateway"]].sum()
-                ),
-                "all_moves": int(res["observed"][tested].sum()),
+                "null": null,
+                "test": "participation vs gateway score",
+                "subreddits": n_subs,
+                "spearman_rho": round(rho, 3),
+                "ci_low": round(low, 3),
+                "ci_high": round(high, 3),
+                "excludes_zero": bool(low > 0 or high < 0),
             }
         )
-        print(summary[-1], flush=True)
+        print(roles[-1], flush=True)
     pl.concat(edges).write_csv(results / "gateways.csv")
     pl.DataFrame(summary).write_csv(results / "gateway_summary.csv")
-
-    # RQ4 on the pooled partition at the primary resolution.
-    labels = table["community_r1.0"].to_numpy()
-    score = gateway_score(any_gateway, labels)
-    table = table.with_columns(pl.Series("gateway_score", score))
+    pl.DataFrame(roles).write_csv(results / "roles_gateways.csv")
     table.write_csv(results / "communities.csv")
-    participation = table["participation"].to_numpy()
-    rho, low, high = spearman_interval(
-        participation, score.astype(float), 1000, rng
-    )
-    roles = pl.DataFrame(
-        {
-            "test": ["participation vs gateway score"],
-            "subreddits": [n_subs],
-            "spearman_rho": [round(rho, 3)],
-            "ci_low": [round(low, 3)],
-            "ci_high": [round(high, 3)],
-            "excludes_zero": [bool(low > 0 or high < 0)],
-        }
-    )
-    roles.write_csv(results / "roles_gateways.csv")
-    print(roles)
 
 
 if __name__ == "__main__":
