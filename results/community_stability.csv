@@ -1,7 +1,7 @@
-month,communities,ari_with_pooled,ari_split_half,within_floor
-2024-01,9,0.66,0.778,false
-2024-02,10,0.655,0.83,false
-2024-03,10,0.618,0.923,false
-2024-04,10,0.645,0.813,false
-2024-05,10,0.652,0.737,false
-2024-06,12,0.661,0.881,false
+month,communities,ari_with_pooled,split_half_min,split_half_median,split_half_max,splits,within_range
+2024-01,9,0.66,0.818,0.849,0.887,10,false
+2024-02,10,0.655,0.778,0.811,0.86,10,false
+2024-03,10,0.618,0.72,0.821,0.889,10,false
+2024-04,10,0.645,0.735,0.782,0.87,10,false
+2024-05,10,0.652,0.736,0.788,0.866,10,false
+2024-06,12,0.661,0.767,0.839,0.899,10,false
