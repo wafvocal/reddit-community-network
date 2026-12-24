@@ -180,3 +180,16 @@ uses the rebuilt file. May submissions matched the dump exactly.
   earlier months, the unweighted neighbour score, per-origin gateway
   scores and April tuning for the recommenders. No main result depends
   on them.
+- **25 December 2026.** Before any RQ5 result, four details the plan
+  left open were fixed. (1) Each stage scores a random sample of
+  200,000 eligible users, as in the backbone test; models are fitted
+  on all training users. (2) A user's home community is the community
+  of the backbone built from the training months that holds most of
+  the user's training subreddits. (3) Gateway MMR re-ranks the top 50
+  candidates. Each pick maximises (1 - lambda) times the score scaled
+  to 0 to 1, plus lambda times a discovery term. The discovery term is
+  1 for a candidate outside the home community that a gateway edge
+  from one of the user's subreddits leads to, minus 1 if a pick from
+  the same community is already listed. (4) The re-ranker is applied
+  to the model with the best May NDCG@10. Each tuned model gets six
+  settings, the same budget for all.

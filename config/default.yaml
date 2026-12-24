@@ -91,6 +91,8 @@ recommender:
   # Users with at least 2 distinct subreddits in training, active in
   # June, with at least one new subreddit to find.
   min_train_subreddits: 2
+  # Users scored per stage, as in the backbone test (plan, section 7).
+  users: 200000
   min_interactions_sensitivity: [5, 11, 30]
   models: [popularity, item_knn, ease, rp3beta]
   k: 10
