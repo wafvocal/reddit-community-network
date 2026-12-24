@@ -13,8 +13,9 @@ pass through.
 
 **Status: v1 in progress.** The analysis plan was fixed and tagged
 ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result was
-computed. Results for RQ1 to RQ4 and RQ6 are below; the recommenders
-and re-ranking (RQ5) and the report come next. Changes to the plan made
+computed. Results for RQ1 to RQ4 and RQ6 are below. RQ5, the recommenders and
+the gateway-aware re-ranking, has no result yet; it and the report
+come next. Changes to the plan made
 after it was tagged are listed, with reasons, in its deviations log.
 
 ## Why it matters
@@ -233,8 +234,9 @@ null model predicts; darker means a larger excess. Dense squares on the
 diagonal are communities.
 
 The BiCM test keeps 28,152 of 124,750 pairs (22.6%). Leiden finds 7
-communities with modularity 0.233, far above graphs with shuffled
-weights (z = 21) or rewired edges (z = 167). The communities are not
+communities with modularity 0.233, far above graphs with shuffled weights (z = 21) or rewired edges
+(z = 167). At resolution 0.75, 19 of 20 rewired graphs fall into one
+community, so no z-score is reported there. The communities are not
 stable by the plan's rule: each month agrees with the pooled partition
 at an adjusted Rand index of 0.62 to 0.66, while two random halves of
 the same month agree at 0.74 to 0.92 (`results/community_stability.csv`).
@@ -254,9 +256,13 @@ Cosine similarity without any filter predicts next-month joins best
 popularity alone (0.799). The two backbones that correct for size,
 BiCM (0.681) and noise-corrected (0.674), score below popularity. The
 v0 inverted filter, the known-bad control, scores 0.430, below
-chance. Every planned pair of methods differs in all four months after
-a Holm correction (`results/backbone_test_pairs.csv`). The likely reason is that both corrections remove subreddit size, and
-users mostly join large subreddits.
+chance. In AUC, every planned pair of methods differs in all four months after
+a Holm correction over 1,000 bootstrap draws
+(`results/backbone_test_pairs.csv`). In recall at 10, one pair does
+not: disparity and cosine in April (adjusted p = 0.07). The disparity
+filter is no better than popularity alone: their AUCs do not differ in
+February or April. The gap is consistent with both corrections removing subreddit size,
+since size alone reaches AUC 0.799.
 
 ### Gateways and bridges (RQ3, RQ4)
 
@@ -271,15 +277,20 @@ The registered null for gateways accounts only for subreddit size, and
 under it 34% to 38% of all pairs pass, too many to single out any
 subreddit. A second null
 that also accounts for how many subreddits each user joins keeps 13% to
-14% of pairs. Under that null, subreddits that bridge communities are
-more often gateways: Spearman 0.34 (95% CI 0.24 to 0.43) between the
-participation coefficient and the gateway score
-(`results/roles_gateways.csv`).
+14% of pairs. The second null was added after the first results were seen (see the
+plan's deviations log), so results under it are exploratory.
+Subreddits that bridge communities are more often gateways under both
+nulls: Spearman 0.37 (95% CI 0.29 to 0.44) under the registered null
+and 0.34 (0.24 to 0.43) under the second, between the participation
+coefficient and the gateway score (`results/roles_gateways.csv`).
 
 ### What predicts a join (RQ6)
 
-A LightGBM model of whether a user joins a candidate subreddit in June,
-trained on February to April, reaches AUC 0.872 on held-out users. The
+A LightGBM model of whether a user joins a candidate subreddit next
+month was trained on origin months February to April (joins in March
+to May). On the held-out May origin, May activity predicting June
+joins, it reaches AUC 0.872. Some test users also appear in training;
+the split is by time, not by user. The
 same model without the structure and role features reaches 0.833; the
 difference is 0.038 (95% CI 0.038 to 0.039). By SHAP share, activity
 features carry 52% of the model, structure 37% and roles 11%; the

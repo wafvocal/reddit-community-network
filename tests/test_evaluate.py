@@ -65,3 +65,30 @@ def test_bootstrap_and_holm():
     assert p <= 0.01
     adjusted = evaluate.holm([0.01, 0.04, 0.03])
     assert adjusted.tolist() == pytest.approx([0.03, 0.06, 0.06])
+
+
+def test_later_months_never_reach_history_or_current():
+    """Rows after t change only joins; after t + 1, nothing."""
+    months = ["2024-01", "2024-02", "2024-03", "2024-04"]
+    base = pl.DataFrame(
+        {
+            "user_id": [0, 0, 1],
+            "sub_id": [1, 2, 2],
+            "month": ["2024-01", "2024-02", "2024-02"],
+        }
+    )
+    late = pl.DataFrame(
+        {
+            "user_id": [0, 1, 1],
+            "sub_id": [3, 0, 3],
+            "month": ["2024-03", "2024-04", "2024-04"],
+        }
+    )
+    before = evaluate.origin_sets(base, 2, 4, "2024-02", months)
+    after = evaluate.origin_sets(
+        pl.concat([base, late]), 2, 4, "2024-02", months
+    )
+    for a, b in zip(before[:2], after[:2], strict=True):
+        assert (a != b).nnz == 0  # history and current unchanged
+    # Only the March row becomes a join; the April rows are ignored.
+    assert after[2].toarray().tolist() == [[0, 0, 0, 1], [0, 0, 0, 0]]
