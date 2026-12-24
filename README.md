@@ -1,92 +1,136 @@
-# Reddit Community Network
+# How Reddit communities share users, and where users go next
 
 [![CI](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml/badge.svg)](https://github.com/wafvocal/reddit-community-network/actions/workflows/ci.yml)
-![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-1b64be)
+![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-1f5fa6)
 
-Which network method best predicts where Reddit users go next, and
-through which subreddits do they move? This project builds a
-statistically validated map of how the 500 largest subreddits share
-users (January to June 2024, about 13 million users), then tests five
-ways of building that map by how well each predicts the new subreddits
-users join the following month, and finds the gateway subreddits users
-pass through.
+## Summary
 
-**Status: v1 in progress.** The analysis plan was fixed and tagged
-([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result was
-computed. Results for RQ1 to RQ4 and RQ6 are below. RQ5, the
-recommenders and the gateway-aware re-ranking, has no result yet; it and
-the report come next. Changes to the plan made after it was tagged are
-listed, with reasons, in its deviations log.
+Most Reddit users take part in several communities, and the overlap
+between communities shapes what spreads from one to another. This study maps that overlap for 500 large subreddits from January to
+June 2024, covering 13.5 million users and 274 million comments and
+posts. It then tests whether the map predicts where users go next. Five ways of building the network are
+compared by how well each predicts the subreddits users join in the
+following month. Movements between subreddits are then tested against
+null models to find the subreddits that act as gateways.
 
-## Why it matters
+The network that best predicts joins is the simplest one, cosine
+similarity between subreddits' user sets (AUC 0.83). The statistically
+validated network, which keeps only overlaps larger than subreddit size
+explains, predicts worse than popularity alone (0.68 against 0.80).
+Yet the same validated structure adds information once size is known:
+in a model of who joins which subreddit, it raises the AUC from 0.83
+to 0.87. Subreddits that bridge communities are more often gateways
+(Spearman 0.34 to 0.37). The communities found in the pooled six months
+do not hold month to month. For platforms, size predicts most of where users go next, and the
+validated structure adds a measurable part.
 
-**Science.** People rarely belong to one online community, and how
-communities share members shapes what spreads between them, from
-information to conflict (Kumar et al., 2018). The best-known map of
-Reddit's community structure uses 2013 data (Olson & Neal, 2015), and
-the platform has changed since, including the 2023 API and moderator
-protests. This project re-maps the 500 largest subreddits for 2024 with
-a statistically validated backbone (Neal, 2014; Saracco et al., 2017),
-reports how much the conclusions depend on that choice (Coscia & Rossi,
-2019), and tests whether the structure holds month to month and
-predicts which communities users join next.
+**Status.** Version 1 is in progress. The analysis plan was fixed and
+tagged ([`analysis-plan-v1`](docs/ANALYSIS_PLAN.md)) before any result
+was computed, and every later change is dated in its deviations log.
+Results for research questions 1 to 4 and 6, with their registered
+sensitivity analyses, are below; question 5 and the full report are in
+progress.
 
-**Business.** Community platforms face the same questions: which
-community should a member see next, which audiences overlap, and where
-could problems spill across. Reddit recommends communities in its feed
-and sells community-based ad targeting. This project shows, on open
-data and against tuned baselines (Ferrari Dacrema et al., 2019), how a
-validated overlap graph can drive discovery-oriented recommendations
-and audience-overlap analysis, a method that carries over to any
-member-by-group platform. It is a non-commercial, educational analysis
-that publishes only subreddit-level aggregates.
+## Key findings
 
-## What is new
+1. **Size predicts joins better than validated overlap.** Among five
+   network methods, cosine similarity predicts next-month joins best
+   (mean AUC 0.829). BiCM (0.681) and the noise-corrected backbone
+   (0.674) score below popularity alone (0.799). The ranking holds in
+   all four test months.
+2. **Validated structure adds to size.** A join model with structure
+   and role features reaches AUC 0.872 on users it has never seen,
+   against 0.834 without them (difference 0.038, 95% CI 0.037 to
+   0.039).
+3. **Bridges are gateways.** Subreddits whose BiCM links spread across
+   communities send more users into other communities (Spearman 0.37,
+   95% CI 0.29 to 0.44). Which subreddits bridge depends on the
+   backbone, so this holds for BiCM roles.
+4. **Pooled communities are not stable month to month.** Seven
+   communities separate clearly from null models, but each month
+   agrees with them less than two random halves of that month agree
+   with each other.
 
-Network backbones are usually judged by how they look; this project
-judges them by what they predict. Two parts are new on Reddit, as far as
-the literature search found
-([docs/audit/novelty_value.md](docs/audit/novelty_value.md)):
+## 1. Background
 
-1. **A time-split test of backbone methods.** Five backbones (BiCM,
-   noise-corrected, disparity, plain cosine, and the inverted filter of
-   v0 as a known-bad control) are built from earlier months and scored
-   on the subreddits users join the next month. Coscia & Neffke (2017)
-   used a predictive check for one method; a month-by-month comparison
-   across methods on Reddit was not found.
-2. **Gateways tested against a null model.** A move from subreddit A to
-   B counts when users active in A one month join B the next. Each
-   move is tested against a size-only null with false-discovery
-   control. Earlier gateway studies on Reddit used random-walk scores
-   or attention-flow graphs without such a test.
+People rarely belong to only one online community. Users shared between two communities can carry conflict from one to
+the other (Kumar et al., 2018). The best-known map of Reddit's communities was
+built from 2013 data (Olson & Neal, 2015). Reddit has changed since, including through the 2023 protests over
+its data access and moderation policies.
 
-The project then checks whether the subreddits that bridge communities
-are also the gateways users move through, and whether a gateway-aware
-re-ranking helps users find subreddits outside their usual communities.
-Finally, an interpretable model of who joins which subreddit measures
-how much the validated structure explains beyond size and activity.
-The structure itself (a BiCM-validated backbone with Leiden communities)
-updates Olson & Neal's (2015) map with 2024 data.
+Such maps start from a bipartite network of users and communities,
+projected onto communities: two subreddits are linked by the users
+they share. A projection links almost every pair, so a *backbone* keeps
+only the links that matter. Methods differ on what "matters" means.
+The disparity filter keeps links that are large relative to a
+subreddit's other links (Serrano et al., 2009). The bipartite
+configuration model (BiCM) keeps links larger than the subreddits'
+sizes and users' activity would produce by chance (Saracco et al.,
+2017; Neal, 2014). The choice changes the resulting map (Coscia & Rossi, 2019). Coscia
+and Neffke (2017) checked one backbone by what it predicts; a
+comparison of several methods on the same predictive task is rarer.
 
-## Research questions
+This study judges them by what they predict. If a backbone captures
+how users move between communities, it should predict the
+communities users join next. The literature search behind this study
+found no month-by-month test of this kind across backbone methods on
+Reddit, and no null-model test of gateway subreddits
+([docs/audit/novelty_value.md](docs/audit/novelty_value.md)).
+
+## 2. Research questions
 
 1. **Structure.** Which groups of subreddits share more users than a
-   degree-preserving null model predicts, at a false discovery rate of
-   0.05, and do they hold across seeds, resolution and the six
-   months?
-2. **Predictive validity.** Which backbone method, built from earlier
-   months, best predicts the new subreddits users join next month?
-3. **Gateways.** Which subreddits do users pass through when they join
-   a new one, once each subreddit's size is accounted for?
-4. **Roles and flows.** Are the subreddits that bridge communities also
-   the gateways?
-5. **Discovery.** Does a gateway-aware re-ranking raise the share of new
-   subreddits found outside a user's usual communities, and at what
-   cost in accuracy?
-6. **What drives joining.** In a learned model of next-month joins, how
-   much do structure and roles add beyond size and activity?
+   null model that preserves subreddit size and user activity
+   predicts, and are the groups stable across random seeds, resolution
+   and months?
+2. **Predictive validity.** Which backbone, built only from earlier
+   months, best predicts the subreddits users join next month?
+3. **Gateways.** Through which subreddits do users move into new
+   ones, once subreddit size is taken into account?
+4. **Roles.** Are the subreddits that bridge communities also the
+   gateways?
+5. **Discovery.** Does a gateway-aware recommender help users find
+   subreddits outside their usual communities, and at what cost in
+   accuracy? *(In progress.)*
+6. **Drivers of joining.** In a model of who joins which subreddit, how
+   much do network structure and roles add beyond size and activity?
 
-## Approach
+## 3. Data
+
+The data are monthly extracts of Reddit comments and submissions for
+January to June 2024, limited to 500 large subreddits. Each record
+holds an author, a subreddit and a count; there is no text. The extracts were prepared from public monthly archives of Reddit for
+an earlier version of this project. Reddit asked in July 2026 for the raw monthly
+archives to be taken down, so this study uses only the extracts
+already held and publishes no record-level data. Twelve files (six months, two kinds) are checked against a SHA-256
+manifest. May was rebuilt from the raw archive after the earlier copy
+was found to stop on 25 May ([docs/DATA.md](docs/DATA.md)).
+
+Authors are replaced by salted 64-bit hashes before any analysis, and
+no username leaves memory. Accounts are removed as bots by a named
+list, by moderator-team names and by names ending in "bot"; together
+they hold 0.58% of all actions. The name rule is imprecise by account
+(29% of a hand-checked sample were clearly bots), but keeping those
+accounts changes the backbone by less than 1% (Jaccard similarity
+0.995; `results/bot_sensitivity.csv`). Only subreddit-level aggregates
+are released.
+
+![Figure 1](figures/fig01_activity.png)
+
+**Figure 1.** Activity per user, January to June 2024. (a) Share of
+users with at least a given number of comments and posts, on log
+scales, with a power-law fit above 622 actions. (b) Lorenz curve: the
+share of all actions made by the least active share of users.
+*n* = 13.5 million users after bot removal.
+
+Activity is concentrated. The most active 1% of users made 35% of all
+actions, and the median user made 3 (Gini coefficient 0.834, 95% CI
+0.833 to 0.834). The tail is heavy but not a pure power law: a
+lognormal fits it better (Clauset et al., 2009; `results/tails.csv`).
+This concentration is one reason the analysis treats every user who
+shares two subreddits as one link, whatever their volume.
+
+## 4. Methods
 
 ```mermaid
 flowchart LR
@@ -103,229 +147,364 @@ flowchart LR
     G --> I
 ```
 
-1. **Data.** Twelve monthly files of comments and submissions, checked
-   against a SHA-256 manifest; authors replaced by salted hashes; bots
-   removed by a named list and rules checked by hand.
-2. **Backbone.** A binary user-subreddit matrix is projected onto
-   subreddits, and each pair's shared users is tested against the
-   bipartite configuration model (BiCM) with a Benjamini-Hochberg false
-   discovery rate of 5%.
-3. **Communities and roles.** Leiden consensus over 20 seeds against a
-   configuration-model null; participation coefficient and
-   within-community degree; the same pipeline on each month.
-4. **Backbone test.** For each month from February to May, every
-   backbone is built from the months up to it and scores each user's
-   possible next subreddits; AUC and Recall@10 with paired bootstrap
-   intervals and a Holm correction.
-5. **Gateways.** Moves from A to B between consecutive months, tested
-   with a one-tailed Poisson null and a 5% false discovery rate. The
-   registered null accounts for subreddit size only; a second null
-   also accounts for how many subreddits each user joins.
-6. **Recommenders.** Train January to April, tune on May, test on June:
-   popularity, item kNN, EASE and RP3beta, plus a gateway-aware
-   re-ranking whose weight is fixed on May by a written rule.
-7. **Join model.** A LightGBM classifier of whether a user joins a
-   candidate subreddit next month, trained on February to April and
-   tested on May to June. An ablation removes the structure and role
-   features to measure what they add, and SHAP values show which
-   signals the model relies on (association, not cause).
+**Backbone.** A user who posts or comments in a subreddit in a month is
+a member of it that month. For each pair of subreddits, the number of shared users is compared
+with the number the BiCM expects. Pairs are kept at a false discovery
+rate of 5% (Benjamini & Hochberg, 1995).
+Each kept pair is weighted by the logarithm of observed over expected
+shared users. The fit reproduces every subreddit's size to within
+1 in 10<sup>12</sup>, and it agrees with an independent implementation
+(NEMtropy) to within 10<sup>-13</sup>.
 
-Every primary choice and decision rule is in
-[docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md) (tagged before any
-result).
+**Communities and roles.** Communities are found with the Leiden
+algorithm (Traag et al., 2019) over 20 random seeds and combined by
+consensus (Lancichinetti & Fortunato, 2012). They are compared with two
+null models, one that shuffles edge weights and one that rewires
+edges. Each subreddit's role is described by its participation
+coefficient, the spread of its links across communities, and its
+within-community z-score, its centrality inside its own community
+(Guimerà & Amaral, 2005). Stability is tested by comparing each
+month's communities with the pooled ones against ten random splits of
+that month's users.
 
-## From v0 to this version
+**Backbone test.** For each month *t* from February to May, five backbones are built from
+January to *t* only. They are BiCM, the noise-corrected backbone
+(Coscia & Neffke, 2017), the disparity filter and cosine similarity,
+plus the inverted filter of the earlier version as a control that
+should fail. A user's score for a subreddit is the summed
+edge weight from the subreddits they were active in at *t*. Scores are
+compared with the subreddits each of 200,000 sampled users joins in
+*t* + 1. The main measure is the AUC: the probability that a subreddit
+the user joined scores above one they did not join, where 0.5 is
+chance. Differences between methods carry paired bootstrap intervals
+over users and a Holm (1979) correction.
 
-This repository rebuilds a pair mini-project presented to the ACCESS
-Lab. That version is kept unchanged at the tag
+**Gateways.** A move from A to B is a user active in A in one month
+who joins B the next. Each pair's movers are compared with the number
+expected under a null model, with a one-tailed Poisson test, a 5%
+false discovery rate and at least 20 movers. The registered null
+accounts for subreddit size only. A second null, added after the first
+results, also accounts for how many subreddits each user joins.
+
+**Join model.** A gradient-boosted classifier (LightGBM; Ke et al.,
+2017) predicts whether a user joins a candidate subreddit next month,
+from features computed on earlier months only. It is trained on origin
+months February to April and tested on May, on users absent from
+training. An ablation removes the structure and role features, and
+SHAP values (Lundberg & Lee, 2017) show how much each feature
+contributes to the model's predictions.
+
+Every primary choice, threshold and decision rule is in
+[docs/ANALYSIS_PLAN.md](docs/ANALYSIS_PLAN.md).
+
+## 5. Results
+
+### 5.1 Communities (RQ1)
+
+The BiCM keeps 28,152 of the 124,750 subreddit pairs (22.6%). Within
+that backbone, Leiden finds seven communities with modularity 0.233,
+far above both null models (z = 21 against shuffled weights, z = 167
+against rewired edges). Figure 2 shows the backbone ordered by these
+communities, and Figure 3 shows how they connect.
+
+![Figure 2](figures/fig02_backbone_matrix.png)
+
+**Figure 2.** The BiCM backbone of January to June 2024, ordered by
+community. Each row and column is a subreddit. A coloured cell is a
+pair that shares more users than the null model expects; darker cells
+show a larger excess. Squares on the diagonal are the seven
+communities.
+
+![Figure 3](figures/fig03_communities.png)
+
+**Figure 3.** The seven communities and the links between them. Node
+size is the number of subreddits; line width is the share of
+subreddit pairs between two communities that the backbone keeps. Each
+community is named by its three subreddits with the most users; C1 is
+the largest.
+
+The communities are distinct but not stable. Across 20 seeds, single
+runs agree with each other at an adjusted Rand index (ARI) of 0.71 on
+average, where 1 means identical partitions. Each month's communities agree with the pooled ones at an ARI of 0.62 to
+0.66. Two random halves of the same month agree at 0.72 to 0.90, so
+every month falls below its own split-half range
+(`results/community_stability.csv`). Months also split into 9 to 12
+communities, against 7 when pooled. The pooled map therefore merges
+finer structure that changes from month to month, and it should be
+read as an average, not as a fixed partition of Reddit.
+
+### 5.2 Which backbone predicts joins (RQ2)
+
+The backbones that remove the effect of size predict joins worst
+(Figure 4). Cosine similarity, which keeps every pair and weights it
+by overlap, reaches a mean AUC of 0.829. The disparity filter (0.797)
+and popularity alone (0.799) follow. BiCM (0.681) and the
+noise-corrected backbone (0.674) score well below popularity, and the
+control scores 0.430, below chance, as a broken filter should.
+
+![Figure 4](figures/fig04_backbone_test.png)
+
+**Figure 4.** AUC for next-month joins by network method. Each dot is
+one origin month (February to May 2024); the number at the right is
+the mean. 200,000 sampled users per month. The dotted line marks
+chance. Popularity alone was added as a baseline after the first
+month was computed.
+
+In AUC, every planned pair of methods differs in all four months after
+the Holm correction (`results/backbone_test_pairs.csv`). Two
+exceptions concern other comparisons. In recall at 10, disparity and
+cosine do not differ in April (adjusted *p* = 0.07), and disparity is
+no better than popularity in February or April. The gap between BiCM and popularity is consistent with what BiCM is
+built to do. It removes the part of overlap that size explains, and
+size is what best predicts where users go.
+
+### 5.3 Gateways and bridges (RQ3, RQ4)
+
+Under the registered null, 34% to 38% of all subreddit pairs pass the
+gateway test in each month, too many to single out any gateway. That
+null ignores that the most active users join many subreddits. The second
+null accounts for this and keeps 13% to 14% of pairs; because it was
+added after the first results, findings under it are exploratory.
+
+![Figure 5](figures/fig05_roles_gateways.png)
+
+**Figure 5.** Bridging role and gateway strength of the 500
+subreddits. The horizontal axis is the participation coefficient (0:
+all links within one community; higher: links spread over several).
+The vertical axis is the within-community z-score. Point size is the
+number of other communities a subreddit sends users into. Dotted
+lines mark the role boundaries of Guimerà and Amaral (2005).
+
+Under both nulls, subreddits that bridge communities send users into
+more other communities (Figure 5). The Spearman correlation between
+participation and gateway score is 0.37 (95% CI 0.29 to 0.44) under
+the registered null and 0.34 (0.24 to 0.43) under the second
+(`results/roles_gateways.csv`). The largest gateways are broad subreddits such as r/askreddit,
+r/nostupidquestions and r/movies. All eight largest have a
+participation coefficient between 0.65 and 0.72, against a median of
+0.53 across all 500.
+
+### 5.4 What predicts a join (RQ6)
+
+The join model reaches AUC 0.872 on 188,030 users absent from
+training, with May activity predicting June joins. Without the
+structure and role features it reaches 0.834; the difference is 0.038
+(95% CI 0.037 to 0.039; `results/join_model_ablation.csv`). A logistic
+regression on the same features reaches 0.866, so the gain does not
+depend on the tree model.
+
+![Figure 6](figures/fig06_join_model.png)
+
+**Figure 6.** Share of the join model's mean absolute SHAP value by
+feature. Colours mark feature groups: activity (gray), network
+structure (blue) and roles (orange). LightGBM trained on origin months
+February to April 2024 and tested on May.
+
+The candidate's size carries 39% of the model, the largest single
+share (Figure 6). Network structure carries 37% in total, led by the
+validated overlap with the user's subreddits (21%) and gateway links
+(12%). Read together with Section 5.2, this explains the apparent
+contradiction: validated overlap predicts joins poorly on its own
+because it removes size, and it helps once size is supplied separately.
+SHAP values describe what the model uses; they do not show cause.
+
+### 5.5 Sensitivity analyses
+
+The analysis plan names one alternative for each main choice. The
+alternatives were run after the main results and were not used to
+select them. Table 1 shows how the backbone and its communities respond.
+The backbone changes least under a stricter test level and most when
+the most active users are removed. The communities change most when
+edge weights are dropped.
+
+**Table 1.** Network sensitivity, compared with the main BiCM backbone
+(28,152 pairs, 7 communities). Jaccard is the share of edges the two
+backbones have in common; ARI is the agreement of community labels,
+where 1 means identical.
+
+| Alternative | Edges | Jaccard | Communities | ARI |
+|---|---:|---:|---:|---:|
+| Comments only | 28,462 | 0.90 | 9 | 0.71 |
+| Users above 190 actions (top 2%) removed | 25,684 | 0.81 | 7 | 0.82 |
+| False discovery rate 0.01 | 27,110 | 0.96 | 6 | 0.94 |
+| Unweighted edges | 28,152 | 1.00 | 6 | 0.65 |
+
+Resolution also sets the number of communities: Leiden finds 5 at
+resolution 0.75 and 9 at 1.25 (`results/community_summary.csv`). The
+count of seven thus depends on resolution, as the 9 to 12 communities
+found in single months (Section 5.1) also show.
+
+The backbone test gives the same ranking when a join must include at
+least two actions. Every AUC moves by 0.021 or less, all 40 planned
+comparisons still pass the Holm correction, and BiCM still scores below
+popularity (0.678 against 0.798). Only the two weakest backbones swap
+places: noise-corrected rises from 0.674 to 0.695, above BiCM. The
+measure matters more than the join rule. On NDCG@10, which rewards
+placing joined subreddits near the top of a user's list, the disparity
+filter ranks first (mean over four months 0.168, against 0.160 for
+cosine). Cosine's lead in Section 5.2 holds for AUC only.
+
+The gateway results do not depend on the Poisson approximation. The
+exact hypergeometric test passes 34% to 38% of pairs, as the Poisson
+test does, and gives the same correlation between participation and
+gateway score (0.365, 95% CI 0.28 to 0.44). The join model's gain from
+structure also holds in two further set-ups. Tested on April joins, it
+reaches AUC 0.876 against 0.842 without the structure and role features
+(191,776 users). Trained and tested on 100,000 users per origin, it
+reaches 0.871 against 0.834 (96,922 test users).
+
+Bridging roles are the least stable result. With the communities held
+fixed, participation coefficients computed on the other backbones agree
+only weakly with those from BiCM: Spearman 0.04 for disparity, 0.22 for
+noise-corrected and 0.28 for cosine (`results/sensitivity_roles.csv`).
+Which subreddits count as bridges thus depends on the backbone, and the
+link between bridges and gateways in Section 5.3 is shown for BiCM
+roles only.
+
+### 5.6 Interactive versions
+
+Interactive versions of Figures 4 and 5, and a flow diagram of gateway
+movers between communities, are in [docs/interactive/](docs/interactive/)
+as HTML files. Hover over any point to see its subreddit and values.
+
+## 6. Limitations
+
+- The 500 subreddits come from an undated list of large subreddits, so
+  smaller and newer communities are outside the study.
+- The data have no timestamps within a month and no text. Bots are
+  therefore found by name only, and a join is dated to its month.
+- Six months allow four test months for prediction. Seasonal or
+  longer-term change cannot be separated from month-to-month noise.
+- Bridging roles depend on the backbone used to compute them (Section
+  5.5), so the role results describe the BiCM backbone only.
+- Four registered alternatives were not run within the four days: the
+  pooled-history backbone test, the unweighted neighbour score,
+  per-origin gateway scores and the recommender's April tuning. They
+  are listed in the deviations log.
+- The second gateway null and the popularity baseline were added after
+  first results were seen; results that depend on them are reported as
+  exploratory.
+- Reddit users are not a sample of any wider population, and the
+  findings describe these subreddits in this period.
+
+## 7. Relation to the earlier version
+
+This repository rebuilds a pair project presented to the ACCESS Lab,
+kept unchanged at the tag
 [`v0-baseline`](https://github.com/wafvocal/reddit-community-network/tree/v0-baseline)
 and in [`archive/v0-baseline/`](archive/v0-baseline/); the original
 repository is
 [Accesslab_MiniProject_Alcantara-Vocal](https://github.com/wafvocal/Accesslab_MiniProject_Alcantara-Vocal).
-A review of v0 found 64 method issues, 5 of them critical
+A review of that version found 64 method issues, 5 of them critical
 ([docs/audit](docs/audit/)).
 
-| Area | v0 | This version |
+| Area | Earlier version | This version |
 |---|---|---|
-| Backbone | disparity filter with an inverted test (kept the weakest edges) | BiCM-validated backbone; corrected disparity and noise-corrected as checks |
-| Communities | Louvain, one seed | Leiden consensus, null model, six monthly networks |
-| Bridges | betweenness on the inverted backbone | participation coefficient and within-community degree |
-| Bots | `[deleted]`, AutoModerator, then the top 2% of users removed | named list and rules, checked by hand; top 2% kept as a sensitivity run |
-| Recommender | random split; similarity built with test items | time split, training-only statistics, four models, CIs, gateway-aware re-ranking |
-| Backbone choice | one method, never tested | five methods compared on next-month joins |
-| Movement | not studied | gateways tested against a null model |
+| May data | stopped on 25 May, unnoticed | rebuilt in full and checked |
+| Backbone | disparity filter with an inverted test, which kept the weakest links | BiCM at a 5% false discovery rate; four other methods compared |
+| Communities | Louvain, one seed | Leiden consensus, two null models, a monthly stability test |
+| Bridges | betweenness on the inverted backbone | participation coefficient and within-community z-score |
+| Validation | none | five backbones tested on next-month joins |
+| Movement | not studied | gateways tested against null models |
 | Explaining joins | not studied | LightGBM with an ablation and SHAP |
-| Reproducibility | notebooks run out of order | package, tests, CI, one config, data manifest, pre-registered plan |
+| Reproducibility | notebooks run out of order | package, tests, continuous integration, one configuration file, data manifest, pre-registered plan |
 
-## Data and ethics
+## 8. Reproducing the analysis
 
-The data are monthly extracts of Reddit comments and submissions for
-January to June 2024, limited to the 500 subreddits of the v0 list
-(author, subreddit and a count per item; no text). Reddit asked in July
-2026 for the raw monthly dumps to be taken down; this project uses the
-extracts already held by the v0 study and publishes no data. Authors are
-replaced by salted hashes before analysis, no username or text appears
-in any output, and only subreddit-level aggregates are released.
-Details: [docs/DATA.md](docs/DATA.md).
-
-## Reproducing
-
-You need Python 3.11 or 3.12 and about 6 GB of free disk.
+You need Python 3.11 or 3.12, about 6 GB of disk and, for the full
+pipeline, about 32 GB of memory.
 
 ```bash
 git clone https://github.com/wafvocal/reddit-community-network.git
 cd reddit-community-network
 pip install -e ".[dev,data]"
-pre-commit install
 pytest
 python scripts/download_data.py
 ```
 
 If some months are no longer shared online, import them from a local
 copy with `python scripts/download_data.py --from-folder <folder>`.
-Every file must match `data/MANIFEST.csv`. Runtime and hardware will be
-listed here with the v1.0 release.
-
-## Repository layout
+Every file must match `data/MANIFEST.csv`. The scripts in `scripts/`
+then run in order: `build_interactions.py`, `build_network.py`,
+`build_backbone.py`, `build_backbones.py`, `build_communities.py`,
+`stability_splits.py`, `backbone_test.py`, `build_gateways.py`,
+`join_model.py`, `make_figures.py` and `make_interactive.py`. Each
+script's docstring lists its inputs and outputs, and every threshold
+and seed is in `config/default.yaml`.
 
 ```
-src/redditnet/   the package: loading, network, backbones, figures
-tests/           pytest suite, run in CI on Python 3.11 and 3.12
-config/          default.yaml: every threshold, path and seed
-scripts/         download, reference list, schedule, style demo
-data/            sources.yaml, MANIFEST.csv, reference lists
-docs/            analysis plan, data guide, visual style, audits
-archive/         the v0 notebooks, unchanged
+src/redditnet/   the package: loading, networks, backbones, tests, figures
+tests/           test suite, run on Python 3.11 and 3.12
+config/          every threshold, path and seed
+scripts/         the pipeline, one script per step
+results/         subreddit-level result tables
+figures/         figures as PNG, SVG and PDF, each with alt text
+docs/            analysis plan, data guide, audits, interactive charts
+archive/         the earlier version, unchanged
 ```
 
-## Plan
+## References
 
-40 hours: four 10-hour days, each closed by an audit graded on code,
-data, data processes, methods, results, figures, prose and
-organization ([docs/AUDIT_RUBRIC.md](docs/AUDIT_RUBRIC.md)). Day-by-day
-tasks with hours are in [docs/schedule.csv](docs/schedule.csv). Moved
-to v2: Infomap, subreddit embeddings, implicit ALS, user segmentation
-and an interactive explorer.
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+rate: A practical and powerful approach to multiple testing. *Journal
+of the Royal Statistical Society: Series B*, *57*(1), 289–300.
 
-## Results so far
+Clauset, A., Shalizi, C. R., & Newman, M. E. J. (2009). Power-law
+distributions in empirical data. *SIAM Review*, *51*(4), 661–703.
 
-Every number below comes from a file in `results/`.
+Coscia, M., & Neffke, F. M. H. (2017). Network backboning with noisy
+data. In *Proceedings of the 33rd IEEE International Conference on
+Data Engineering* (pp. 425–436).
 
-### Activity is concentrated
+Coscia, M., & Rossi, L. (2019). The impact of projection and
+backboning on network topologies. In *Proceedings of the 2019
+IEEE/ACM International Conference on Advances in Social Networks
+Analysis and Mining*.
 
-![Figure 1](figures/fig01_activity.png)
+Guimerà, R., & Amaral, L. A. N. (2005). Functional cartography of
+complex metabolic networks. *Nature*, *433*, 895–900.
 
-*How to read it.* Panel a counts users (vertical, log scale) with at
-least a given number of comments and posts (horizontal, log scale);
-a straight line would mean a power law. Panel b ranks users from least
-to most active; the further the curve sags below the diagonal, the more
-unequal the activity.
+Holm, S. (1979). A simple sequentially rejective multiple test
+procedure. *Scandinavian Journal of Statistics*, *6*(2), 65–70.
 
-The most active 1% of the 13.5 million users made 35% of all actions,
-and the median user made 3 (Gini 0.834, 95% CI 0.833 to 0.834). A
-lognormal fits the tail better than a power law (`results/tails.csv`).
+Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., &
+Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting
+decision tree. In *Advances in Neural Information Processing Systems
+30*.
 
-### The backbone and its communities (RQ1)
+Kumar, S., Hamilton, W. L., Leskovec, J., & Jurafsky, D. (2018).
+Community interaction and conflict on the web. In *Proceedings of the
+2018 World Wide Web Conference* (pp. 933–943).
 
-![Figure 4](figures/fig04_backbone_matrix.png)
+Lancichinetti, A., & Fortunato, S. (2012). Consensus clustering in
+complex networks. *Scientific Reports*, *2*, 336.
 
-*How to read it.* Rows and columns are the 500 subreddits, grouped by
-community. A coloured cell is a pair that shares more users than the
-null model predicts; darker means a larger excess. Dense squares on the
-diagonal are communities.
+Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to
+interpreting model predictions. In *Advances in Neural Information
+Processing Systems 30*.
 
-The BiCM test keeps 28,152 of 124,750 pairs (22.6%). Leiden finds 7
-communities with modularity 0.233, far above graphs with shuffled
-weights (z = 21) or rewired edges (z = 167). At resolution 0.75, 19 of
-20 rewired graphs fall into one community, so no z-score is reported
-there. The communities are not stable by the plan's rule: each month
-agrees with the pooled partition at an adjusted Rand index of 0.62 to
-0.66, while two random halves of the same month agree at 0.74 to 0.92
-(`results/community_stability.csv`). Months split into 9 to 12
-communities, so the pooled map merges finer monthly structure.
+Neal, Z. P. (2014). The backbone of bipartite projections: Inferring
+relationships from co-authorship, co-sponsorship, co-attendance and
+other co-behaviors. *Social Networks*, *39*, 84–97.
 
-### Which backbone predicts where users go (RQ2)
+Olson, R. S., & Neal, Z. P. (2015). Navigating the massive world of <!-- prose-ok -->
+reddit: Using backbone networks to map user interests in social media.
+*PeerJ Computer Science*, *1*, e4.
 
-![Figure 2](figures/fig02_backbone_test.png)
+Saracco, F., Straka, M. J., Di Clemente, R., Gabrielli, A., Caldarelli,
+G., & Squartini, T. (2017). Inferring monopartite projections of
+bipartite networks: An entropy-based approach. *New Journal of
+Physics*, *19*, 053022.
 
-*How to read it.* Each row is a way of building the network; each dot
-is one month's AUC, the chance that a subreddit the user joined next
-month scores above one they did not join. 0.5 is chance.
+Serrano, M. Á., Boguñá, M., & Vespignani, A. (2009). Extracting the
+multiscale backbone of complex weighted networks. *Proceedings of the
+National Academy of Sciences*, *106*(16), 6483–6488.
 
-Cosine similarity without any filter predicts next-month joins best
-(mean AUC 0.829), followed by the disparity filter (0.797) and
-popularity alone (0.799). The two backbones that correct for size, BiCM
-(0.681) and noise-corrected (0.674), score below popularity. The v0
-inverted filter, the known-bad control, scores 0.430, below chance. In
-AUC, every planned pair of methods differs in all four months after a
-Holm correction over 1,000 bootstrap draws
-(`results/backbone_test_pairs.csv`). In recall at 10, one pair does not:
-disparity and cosine in April (adjusted p = 0.07). The popularity
-baseline was added after the first origin month and is tested as a
-separate Holm family. The disparity filter is no better than it: the
-AUCs of disparity and popularity do not differ in February or April. The
-gap is consistent with both corrections removing subreddit size, since
-size alone reaches AUC 0.799.
+Traag, V. A., Waltman, L., & van Eck, N. J. (2019). From Louvain to
+Leiden: Guaranteeing well-connected communities. *Scientific Reports*,
+*9*, 5233.
 
-### Gateways and bridges (RQ3, RQ4)
+## Citation and changes
 
-![Figure 3](figures/fig03_roles_gateways.png)
-
-*How to read it.* Each point is a subreddit. Further right means its
-links spread over more communities; higher means it is more central in
-its own community. Larger points send users into more other
-communities. The named subreddits are the eight largest gateways.
-
-The registered null for gateways accounts only for subreddit size, and
-under it 34% to 38% of all pairs pass, too many to single out any
-subreddit. A second null that also accounts for how many subreddits each
-user joins keeps 13% to 14% of pairs. The second null was added after
-the first results were seen (see the plan's deviations log), so results
-under it are exploratory. Subreddits that bridge communities are more
-often gateways under both nulls: Spearman 0.37 (95% CI 0.29 to 0.44)
-under the registered null and 0.34 (0.24 to 0.43) under the second,
-between the participation coefficient and the gateway score
-(`results/roles_gateways.csv`).
-
-### What predicts a join (RQ6)
-
-A LightGBM model of whether a user joins a candidate subreddit next
-month was trained on origin months February to April (joins in March
-to May). On the held-out May origin, May activity predicting June
-joins, it reaches AUC 0.872. Some test users also appear in training;
-the split is by time, not by user. The
-same model without the structure and role features reaches 0.833; the
-difference is 0.038 (95% CI 0.038 to 0.039). By SHAP share, activity
-features carry 52% of the model, structure 37% and roles 11%; the
-candidate's size alone carries 39% (`results/join_model_shap.csv`).
-The validated backbone predicts poorly on its own (RQ2) but adds to a
-model that already knows size. SHAP values describe what the model
-uses; they do not show cause.
-
-### Figure style
-
-Every figure states its finding in the title, uses gray for context and
-one accent, shows intervals where they exist and carries a source line
-([docs/VISUAL_STYLE.md](docs/VISUAL_STYLE.md)).
-
-## Limitations known in advance
-
-- The 500 subreddits come from an undated member-count list, so smaller
-  communities and later-growing ones are outside the study.
-- The data have no timestamps within a month and no text, so bots are
-  found by names and volume only.
-- Six months is short for claims about community dynamics, and the
-  January burn-in leaves four origin months for the prediction test.
-- Reddit activity is not a sample of any wider population.
-
-## Data
-
-The Reddit data belong to their authors and to Reddit and are never
-stored here. The notebooks in `archive/v0-baseline/` are the original
-pair project, kept unchanged for reference.
-
-## Citation
-
-Cite this work with the metadata in [CITATION.cff](CITATION.cff)
-(GitHub's "Cite this repository" button). Changes are listed in
-[CHANGELOG.md](CHANGELOG.md).
+Cite this work with the metadata in [CITATION.cff](CITATION.cff).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).

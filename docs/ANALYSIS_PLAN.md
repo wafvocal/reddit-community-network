@@ -173,3 +173,10 @@ uses the rebuilt file. May submissions matched the dump exactly.
   sampling of non-joins leaves the AUC unbiased; average precision
   depends on the sampling rate and is reported for comparison between
   models only. The AUC bootstrap uses 200 draws over users.
+- **25 December 2026.** After the main results, the comments-only
+  sensitivity run, dropped on 23 December, was reinstated because time
+  allowed; it is reported with the other network checks. Four
+  registered alternatives were not run: the backbone test on pooled
+  earlier months, the unweighted neighbour score, per-origin gateway
+  scores and April tuning for the recommenders. No main result depends
+  on them.
