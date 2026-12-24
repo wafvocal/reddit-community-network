@@ -8,7 +8,9 @@ two nulls, the registered size null and the activity null
 subreddit's participation coefficient and its gateway score, with a
 bootstrap interval over subreddits.
 
-Writes ``results/gateways.csv`` (every gateway edge),
+Writes ``data/processed/gateways.parquet`` (every gateway edge),
+``results/gateways_top.csv`` (the 500 activity-null gateways with the
+most movers among those found in every origin month),
 ``results/gateway_summary.csv`` (per origin) and
 ``results/roles_gateways.csv`` (the RQ4 test). Gateway scores are
 added to ``results/communities.csv``.
@@ -27,6 +29,26 @@ from redditnet.gateways import gateway_score, gateway_test
 ROOT = Path(__file__).resolve().parent.parent
 # "size" is the registered null; "activity" is the logged deviation.
 NULLS = ("size", "activity")
+
+
+def top_edges(edges, n=500):
+    """Return the activity-null gateways found in every origin month."""
+    origins = edges["origin"].n_unique()
+    return (
+        edges.filter(pl.col("null") == "activity")
+        .group_by("from", "to")
+        .agg(
+            pl.len().alias("origins"),
+            pl.col("movers").sum(),
+            pl.col("expected").sum().round(1),
+        )
+        .with_columns(
+            (pl.col("movers") / pl.col("expected")).round(3).alias("lift")
+        )
+        .filter(pl.col("origins") == origins)
+        .sort("movers", descending=True)
+        .head(n)
+    )
 
 
 def spearman_interval(x, y, reps, rng):
@@ -121,7 +143,10 @@ def main():
             }
         )
         print(roles[-1], flush=True)
-    pl.concat(edges).write_csv(results / "gateways.csv")
+    edges = pl.concat(edges)
+    # The full list is large; it stays out of git.
+    edges.write_parquet(ROOT / cfg["paths"]["processed"] / "gateways.parquet")
+    top_edges(edges).write_csv(results / "gateways_top.csv")
     pl.DataFrame(summary).write_csv(results / "gateway_summary.csv")
     pl.DataFrame(roles).write_csv(results / "roles_gateways.csv")
     table.write_csv(results / "communities.csv")
