@@ -152,3 +152,11 @@ uses the rebuilt file. May submissions matched the dump exactly.
 - **24 December 2026.** The plan wording "share significantly more  <!-- prose-ok -->
   users" was changed to name the test level (false discovery rate
   0.05). The test itself is unchanged.
+- **24 December 2026.** After the first origin month of RQ2 had run,
+  a popularity baseline was added: each candidate scores its number of
+  active users at t. In February, cosine and disparity, whose weights
+  keep subreddit size, scored AUC 0.84 and 0.81 against 0.69 for BiCM.
+  The baseline tests whether size alone explains that gap. It is
+  reported as a separate family of five pairs with its own Holm
+  correction; the planned family of ten pairs and its decision rule are
+  unchanged. The user sample now uses its own random stream.
