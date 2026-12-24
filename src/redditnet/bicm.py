@@ -19,6 +19,8 @@ kept when they pass Benjamini-Hochberg at level q, the procedure Neal
 (2014) uses for the stochastic degree sequence model.
 """
 
+import warnings
+
 import numpy as np
 from scipy import stats
 
@@ -43,8 +45,13 @@ def fit_bicm(user_degree_hist, sub_degree, tol=1e-12, max_iter=100_000):
     dict
         ``k`` (user degree classes), ``n`` (users per class), ``p``
         (link probability per class and subreddit, shape classes by
-        subreddits) and ``max_rel_error`` (largest relative error in
-        the expected degrees).
+        subreddits), ``max_rel_error`` (largest relative error in
+        the expected degrees), ``iterations`` and ``converged``.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the iteration limit is reached before convergence.
     """
     hist = np.asarray(user_degree_hist, dtype=float)
     d = np.asarray(sub_degree, dtype=float)
@@ -59,7 +66,9 @@ def fit_bicm(user_degree_hist, sub_degree, tol=1e-12, max_iter=100_000):
 
     x = k / np.sqrt(d_free.sum())
     y = d_free / np.sqrt(d_free.sum())
-    for _ in range(max_iter):
+    converged, iteration = False, 0
+    while iteration < max_iter:
+        iteration += 1
         xy = np.outer(x, y)
         x_new = k / (y / (1.0 + xy)).sum(axis=1)
         xy = np.outer(x_new, y)
@@ -69,7 +78,15 @@ def fit_bicm(user_degree_hist, sub_degree, tol=1e-12, max_iter=100_000):
         )
         x, y = x_new, y_new
         if done:
+            converged = True
             break
+    if not converged:
+        warnings.warn(
+            f"BiCM fit stopped after {max_iter} iterations without "
+            f"reaching rtol={tol}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     xy = np.outer(x, y)
     p = xy / (1.0 + xy)
     if n_full:
@@ -83,6 +100,8 @@ def fit_bicm(user_degree_hist, sub_degree, tol=1e-12, max_iter=100_000):
         "n": n,
         "p": p,
         "max_rel_error": float(max(user_err.max(), sub_err.max())),
+        "iterations": iteration,
+        "converged": converged,
     }
 
 
@@ -103,12 +122,13 @@ def pair_moments(fit):
     return mean, var, third
 
 
-def log_pvalues(observed, mean, var, third):
+def log_pvalues(observed, mean, var, third, return_fallback=False):
     """Return log P(V >= observed) by the refined normal approximation.
 
     Uses a continuity correction. Where the skew-corrected tail is not
     a valid probability (far in the tail), the plain normal tail is
-    used; such pairs are far beyond any significance cut-off.
+    used; such pairs are far beyond any significance cut-off. With
+    ``return_fallback``, also return the mask of pairs that used it.
     """
     sd = np.sqrt(np.maximum(var, 1e-300))
     z = (observed - 0.5 - mean) / sd
@@ -117,7 +137,10 @@ def log_pvalues(observed, mean, var, third):
     log_normal = stats.norm.logsf(z)
     use_refined = (sf > 1e-300) & (sf <= 1.0)
     out = np.where(use_refined, np.log(np.clip(sf, 1e-300, 1.0)), log_normal)
-    return np.minimum(out, 0.0)
+    out = np.minimum(out, 0.0)
+    if return_fallback:
+        return out, ~use_refined
+    return out
 
 
 def benjamini_hochberg(log_p, q):
@@ -153,13 +176,16 @@ def validated_projection(cooc, fit, q=0.05):
     -------
     dict
         ``i``, ``j`` (pair indices, i < j), ``observed``, ``expected``,
-        ``log_p``, ``keep`` (passes BH) and ``log_lift``
-        (log(observed / expected)).
+        ``log_p``, ``normal_tail`` (the plain normal tail was used),
+        ``keep`` (passes BH) and ``log_lift`` (log(observed /
+        expected)).
     """
     mean, var, third = pair_moments(fit)
     i, j = np.triu_indices(cooc.shape[0], k=1)
     obs = cooc[i, j].astype(float)
-    log_p = log_pvalues(obs, mean[i, j], var[i, j], third[i, j])
+    log_p, fallback = log_pvalues(
+        obs, mean[i, j], var[i, j], third[i, j], return_fallback=True
+    )
     keep = benjamini_hochberg(log_p, q)
     with np.errstate(divide="ignore"):
         lift = np.log(obs / mean[i, j])
@@ -169,6 +195,7 @@ def validated_projection(cooc, fit, q=0.05):
         "observed": obs,
         "expected": mean[i, j],
         "log_p": log_p,
+        "normal_tail": fallback,
         "keep": keep,
         "log_lift": lift,
     }

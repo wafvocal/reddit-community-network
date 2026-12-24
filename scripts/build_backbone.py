@@ -98,7 +98,11 @@ def main():
             {
                 "network": label,
                 "max_rel_degree_error": fit["max_rel_error"],
+                "converged": fit["converged"],
+                "iterations": fit["iterations"],
                 "pairs": edges.height,
+                "normal_tail_pairs": int(edges["normal_tail"].sum()),
+                "normal_tail_kept": int(kept["normal_tail"].sum()),
                 "kept_edges": kept.height,
                 "density": round(kept.height / edges.height, 4),
                 "median_log_lift_kept": round(kept["log_lift"].median(), 3),

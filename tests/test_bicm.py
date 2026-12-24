@@ -119,3 +119,24 @@ def test_matches_nemtropy(graph):
     ours = expand(fitted(b), b)
     theirs = np.asarray(model.get_bicm_matrix())
     assert np.abs(ours - theirs).max() < 1e-6
+
+
+def test_warns_when_not_converged(graph):
+    """The fit warns and says so when it hits the iteration limit."""
+    hist = np.bincount(graph.sum(axis=1), minlength=graph.shape[1] + 1)
+    with pytest.warns(RuntimeWarning, match="without"):
+        fit = fit_bicm(hist, graph.sum(axis=0), max_iter=1)
+    assert not fit["converged"]
+    assert fitted(graph)["converged"]
+
+
+def test_normal_tail_fallback_is_flagged():
+    """Pairs far in the tail are marked as using the normal tail."""
+    mean = np.array([10.0, 10.0])
+    var = np.array([9.0, 9.0])
+    third = np.array([8.0, 8.0])
+    log_p, fallback = log_pvalues(
+        np.array([12.0, 400.0]), mean, var, third, return_fallback=True
+    )
+    assert fallback.tolist() == [False, True]
+    assert log_p[1] < log_p[0] < 0
