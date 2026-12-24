@@ -154,8 +154,8 @@ def numbers(results):
     for row in pairs.iter_rows(named=True):
         key = f"{row['family']}_{row['a']}_{row['metric']}"
         r[key] = (
-            f"{row['difference']:+.3f} (95% CI {row['ci_low']:+.3f} to "
-            f"{row['ci_high']:+.3f}; Holm-adjusted p = {row['p_holm']:.3f})"
+            f"{row['difference']:+.4f} (95% CI {row['ci_low']:+.4f} to "
+            f"{row['ci_high']:+.4f}; Holm-adjusted p = {row['p_holm']:.3f})"
         )
     r["rec_lead_key"] = lead
     return r
@@ -251,7 +251,10 @@ measured cost in accuracy.
 predicts the communities users join next, and which communities do
 users pass through when they move into new ones?
 
-Two subreddits are linked by the users they share. A full projection
+Users shared between two communities can carry conflict from one to
+the other (Kumar et al., 2018). The best-known map of Reddit's
+communities was built from 2013 data (Olson & Neal, 2015). Two
+subreddits are linked by the users they share. A full projection
 links almost every pair, so studies keep a *backbone*: the links that
 pass some test. The disparity filter keeps links that are large for a
 subreddit's own links (Serrano et al., 2009). The bipartite
@@ -303,8 +306,10 @@ def data(n):
 
 The data are monthly extracts of Reddit comments and submissions for
 January to June 2024, limited to 500 large subreddits. They were
-prepared from public monthly archives of Reddit for an earlier version
-of this project. Each record holds an author, a subreddit and a count
+prepared for an earlier version of this project from public monthly
+archives of Reddit. For 2024 those archives were collected by the
+Arctic Shift project through Reddit's official API and distributed on
+Academic Torrents (`docs/audit/data_acquisition.md`). Each record holds an author, a subreddit and a count
 of comments or submissions; there is no text and no timestamp within
 the month. Reddit asked in July 2026 for the raw archives to be taken
 down, so this study uses only the extracts already held. Each file is
@@ -392,7 +397,10 @@ aggregate over subreddits or a summary over users.
             "fig01_activity",
             "Activity per user, January to June 2024. (a) Share of users "
             "with at least a given number of actions, on log scales, with "
-            "the power-law fit. (b) Lorenz curve of actions over users.",
+            "the power-law fit. (b) Lorenz curve: the share of all actions "
+            "made by the least active share of users; the further the "
+            "curve bows below the diagonal, the more unequal the activity. "
+            "13.5 million users after bot removal.",
         ),
     ]
 
@@ -505,7 +513,8 @@ EASE and RP3beta replace the item-item recommender of the earlier
 version. Both learn item-to-item weights from implicit data with one or
 two tuned settings, and both fit 500 subreddits in seconds.
 The backbone, partition and gateway edges used by the re-ranker are
-built from the training months alone.
+built from the training months alone. The gateway edges use the
+activity null (Section 3.5), as in the join model.
 
 The re-ranker is a form of maximal marginal relevance (Carbonell &
 Goldstein, 1998). From the model's top 50 candidates it picks ten in
@@ -572,7 +581,9 @@ communities connect.
             "The BiCM backbone of January to June 2024, ordered by "
             "community (C1 largest). A coloured cell is a pair that shares "
             "more users than the null model expects; darker cells show a "
-            "larger excess.",
+            "larger excess. Squares on the diagonal are communities; C6 and "
+            "C7 (3 subreddits in all) are the thin strips at the end. 500 "
+            "subreddits, 28,152 backbone pairs.",
         ),
         figure(
             3,
@@ -632,11 +643,11 @@ month, with bootstrap intervals and Holm-adjusted p-values
         code('show("backbone_test_pairs", metric="auc")'),
         md(
             """
-The gap between BiCM and popularity follows from what the BiCM is
-built to do. It removes the part of the overlap that subreddit size
-explains, and size is the strongest single predictor of where users
-go. Section 4.4 shows that the removed part and the validated part
-carry different information.
+The gap between BiCM and popularity is consistent with what the BiCM
+is built to do. It removes the part of the overlap that subreddit size
+explains, and size is the strongest single predictor of where users go
+in these data. Section 4.4 tests whether the validated part adds
+information once size is known.
 
 ### 4.3 Gateways and bridges (RQ3, RQ4)
 
@@ -656,7 +667,7 @@ are exploratory.
             "Bridging role and gateway strength of the 500 subreddits. "
             "Horizontal: participation coefficient (0, all links in one "
             "community). Vertical: within-community z-score. Point size: "
-            "number of other communities a subreddit sends users into.",
+            "number of gateway edges into subreddits of other communities.",
         ),
         md(
             """
@@ -670,10 +681,10 @@ such as r/askreddit, r/nostupidquestions and r/movies
 ### 4.4 What predicts a join (RQ6)
 
 The join model reaches AUC {jm_full} on {jm_users} users absent from
-training. Without the structure and role features it reaches
-{jm_ablated}; the difference is {jm_diff}. A logistic regression on
-the same features reaches {jm_logistic}, so the gain does not depend
-on the tree model.
+training, at origin May (features up to May, joins in June). Without
+the structure and role features it reaches {jm_ablated}; the
+difference is {jm_diff}. A logistic regression on all nine features
+reaches {jm_logistic}, close to LightGBM; its own ablation was not run.
 """,
             n,
         ),
@@ -681,8 +692,11 @@ on the tree model.
             6,
             "fig06_join_model",
             "Share of the join model's mean absolute SHAP value by "
-            "feature, coloured by group. LightGBM trained on origins "
-            "February to April 2024 and tested on May.",
+            "feature, coloured by group: activity (gray), structure (blue) "
+            "and roles (orange). LightGBM trained on origins February to "
+            "April 2024 and tested on origin May (joins in June), 188,030 "
+            "users absent from training. Longer bars mark features the "
+            "model relies on more.",
         ),
         md(
             """
@@ -690,10 +704,10 @@ The candidate's size carries {shap_candidate_size} of the model, the
 largest single share (Figure 6). Network structure carries
 {shap_structure} in total, led by the validated overlap with the
 user's subreddits ({shap_bicm_log_lift}) and gateway edges
-({shap_gateway_edges}). Read with Section 4.2, this resolves the
-apparent contradiction: validated overlap predicts poorly on its own
-because it removes size, and it adds information once size is supplied
-separately. SHAP values describe what the model uses, not cause.
+({shap_gateway_edges}). Read with Section 4.2, this is consistent with
+one account of the apparent contradiction. Validated overlap predicts
+poorly on its own because it removes size, and it adds information
+once size is supplied separately. SHAP values describe what the model uses, not cause.
 """,
             n,
         ),
@@ -708,20 +722,20 @@ def sensitivity(n):
 ### 4.6 Sensitivity
 
 Each main choice has a registered alternative, run after the main
-results and never used to select them. Table 7 shows the network
+results and never used to select them. Table 9 shows the network
 checks. The backbone changes least under a stricter test level and
 most when the most active users are removed; the communities change
 most when edge weights are dropped. On NDCG@10 the disparity filter
 ranks first ({ndcg_disparity}, against {ndcg_cosine} for cosine), so
 cosine's lead in Section 4.2 holds for AUC only. Bridging roles depend
 on the backbone: with the communities fixed, participation computed
-on the other backbones agrees weakly with BiCM's (Table 8). The link
+on the other backbones agrees weakly with BiCM's (Table 10). The link
 between bridges and gateways holds under the exact hypergeometric test
 (Spearman {rho_size_hypergeometric}). The join model's gain holds when
 tested on April joins (AUC {jm_april} without structure) and with
 100,000 users per origin ({jm_users_100k}).
 
-**Table 7.** Network sensitivity against the main backbone
+**Table 9.** Network sensitivity against the main backbone
 (`results/sensitivity_network.csv`).
 """,
             n,
@@ -729,7 +743,7 @@ tested on April joins (AUC {jm_april} without structure) and with
         code('show("sensitivity_network")'),
         md(
             """
-**Table 8.** Spearman correlation of participation coefficients with
+**Table 10.** Spearman correlation of participation coefficients with
 those of the BiCM backbone, communities held fixed
 (`results/sensitivity_roles.csv`).
 """,
@@ -751,7 +765,7 @@ All three learned recommenders rank June joins above popularity
 {rec_rp3beta_ndcg}, against {rec_popularity_ndcg} for popularity and
 {rec_item_knn_ndcg} for item kNN. The gain of EASE over popularity is
 {vs_popularity_ease_ndcg}. Every comparison with popularity passes the
-plan's rule (Table 9). EASE and RP3beta were not compared with each
+plan's rule (Table 7). EASE and RP3beta were not compared with each
 other, and their scores differ by 0.001.
 """,
             n,
@@ -766,7 +780,7 @@ other, and their scores differ by 0.001.
         ),
         md(
             """
-**Table 9.** June results by model (`results/recommender_test.csv`)
+**Table 7.** June results by model (`results/recommender_test.csv`)
 and paired differences with bootstrap intervals and Holm-adjusted
 p-values (`results/recommender_pairs.csv`).
 """,
@@ -776,7 +790,7 @@ p-values (`results/recommender_pairs.csv`).
         code('show("recommender_pairs")'),
         md(
             """
-The re-ranking rule chose lambda = {rec_lambda} on May (Table 10). On
+The re-ranking rule chose lambda = {rec_lambda} on May (Table 8). On
 June it raises the share of {rec_lead}'s top 10 outside the home
 community from {rec_base_out} to {rec_rr_out}. Recall of the joins
 made outside the home community rises from {rec_base_outrec} to
@@ -799,7 +813,7 @@ together (Figure 8): at the chosen weight, NDCG@10 is {rec_may_rr_ndcg} on May a
         ),
         md(
             """
-**Table 10.** The re-ranker at every weight, on May and June
+**Table 8.** The re-ranker at every weight, on May and June
 (`results/recommender_lambda.csv`).
 """,
             n,
@@ -843,11 +857,12 @@ feature, the validated structure raises the AUC from {jm_ablated} to
 different information, and a predictive test should give each its own
 term instead of choosing one backbone.
 
-Users move into new subreddits through broad, bridging communities.
-Under the registered null, gateways cover too many pairs to single any
-out. Under the activity null, {gw_activity} of pairs remain, and the
-subreddits that bridge communities send users into more of them
-({rho_activity}). Gateway edges built from training months alone can
+The gateway result is more tentative. Under the registered null,
+gateways cover too many pairs to single any out. Under the exploratory
+activity null, {gw_activity} of pairs remain. Subreddits that bridge
+communities tend to send users into more of them (Spearman
+{rho_activity}). The correlation is moderate and holds for BiCM roles
+only. Gateway edges built from training months alone can
 then steer recommendations. At lambda = {rec_lambda}, the share of a
 list outside the home community rises from {rec_base_out} to
 {rec_rr_out}, for a 3% loss in NDCG@10.
@@ -890,12 +905,15 @@ lists at a small, measured cost in accuracy.
 - **Exploratory parts.** The activity null and the popularity baseline
   were added after first results and are reported as exploratory.
 - **Roles.** Bridging roles depend on the backbone used to compute
-  them (Table 8), so role results describe the BiCM backbone only.
+  them (Table 10), so role results describe the BiCM backbone only.
 - **Tuning grids.** EASE and item kNN chose the last setting of their
-  grids; for EASE the six settings differ by less than 0.001.
+  grids, and RP3beta the larger alpha; for EASE the six settings
+  differ by less than 0.001.
+- **Two-action joins.** Under that sensitivity rule, a subreddit
+  joined with one action stays a candidate and counts as not joined.
 - **Home community.** Each user has one home community, which
   describes users active across several communities only in part.
-- **Checks not run.** Four registered alternatives were not run; they
+- **Checks not run.** Five registered alternatives were not run; they
   are listed in the deviations log of the analysis plan.
 
 ### 7.2 Future work
@@ -963,7 +981,7 @@ Neal, Z. P. (2014). The backbone of bipartite projections: Inferring
 relationships from co-authorship, co-sponsorship, co-attendance and
 other co-behaviors. *Social Networks*, *39*, 84–97.
 
-Olson, R. S., & Neal, Z. P. (2015). Navigating the massive world of
+Olson, R. S., & Neal, Z. P. (2015). Navigating the massive world of <!-- prose-ok -->
 reddit: Using backbone networks to map user interests in social media.
 *PeerJ Computer Science*, *1*, e4.
 
@@ -1000,6 +1018,9 @@ def build(results):
     cells = [*front(n), code(SETUP), *data(n), *methods(n)]
     cells += [*results_core(n), *rq5(n), *sensitivity(n)]
     cells += [*closing(n), nbf.v4.new_markdown_cell(REFERENCES.strip())]
+    # Fixed ids, so a rebuild with unchanged results changes nothing.
+    for number, cell in enumerate(cells):
+        cell["id"] = f"cell-{number:03d}"
     nb = nbf.v4.new_notebook()
     nb["cells"] = cells
     nb["metadata"]["kernelspec"] = {

@@ -179,7 +179,8 @@ uses the rebuilt file. May submissions matched the dump exactly.
   registered alternatives were not run: the backbone test on pooled
   earlier months, the unweighted neighbour score, per-origin gateway
   scores and April tuning for the recommenders. No main result depends
-  on them.
+  on them. (Corrected on 25 December after audit 4: the recommender's
+  activity cuts of 5, 11 and 30 actions were not run either.)
 - **25 December 2026.** Before any RQ5 result, four details the plan
   left open were fixed. (1) Each stage scores a random sample of
   200,000 eligible users, as in the backbone test; models are fitted
@@ -193,3 +194,16 @@ uses the rebuilt file. May submissions matched the dump exactly.
   the same community is already listed. (4) The re-ranker is applied
   to the model with the best May NDCG@10. Each tuned model gets six
   settings, the same budget for all.
+- **24 December 2026 (logged on 25 December after audit 4).** After the
+  first join-model result, test users who also appeared in the training
+  origins were dropped, so the test measures users the model has never
+  seen. This removed 11,970 of 200,000 test users and left 188,030; the
+  AUC is reported on that set. The change was committed on 24 December
+  (0668071) but not logged then.
+- **25 December 2026 (logged after audit 4).** For the June test, each
+  recommender is refitted on January to May with the setting chosen on
+  May, and the re-ranker's backbone, partition and gateways are rebuilt
+  from the same months. The plan named training on January to April
+  only; refitting uses the last month before the test, as is usual for
+  a time-split recommender test. The re-ranker's gateway edges use the
+  activity null, the same as the join model.
