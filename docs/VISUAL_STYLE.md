@@ -35,12 +35,13 @@ Society's data-visualisation guide and the PLOS Computational Biology
 
 | Role | Colour |
 |---|---|
-| Accent (the point) | `#1b64be` |
-| Second series | `#f47230` |
+| Accent (the point) | `#1f5fa6` |
+| Second series | `#e8743b` |
+| Third series | `#16a08a` |
 | Context | `#b8b8b8`; other / remaining groups `#d9d9d9` |
 | Text | `#191919`; muted `#666666` |
-| Gridlines | `#e7e7e7`; paper `#fcfcfa` |
-| Categorical order | `#1b64be` `#f47230` `#00b894` `#f2a600` `#ee7fac` `#008a17` `#6a4ce2` `#ec4647` |
+| Gridlines | `#ececec`; paper `#ffffff` |
+| Categorical order | `#1f5fa6` `#e8743b` `#16a08a` `#f2a600` `#ee7fac` `#008a17` `#6a4ce2` `#ec4647` |
 | Sequential | one blue ramp, `#f4f8fd` to `#0e3d7e` (`house_seq`) |
 | Diverging | blue - gray `#efefef` - red (`house_div`), centred on zero |
 

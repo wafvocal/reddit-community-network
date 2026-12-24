@@ -22,20 +22,23 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager, patheffects
 from matplotlib.colors import LinearSegmentedColormap
 
-PAPER = "#fcfcfa"
+PAPER = "#ffffff"  # white, as in journal and Datawrapper charts
 INK = "#191919"
 MUTED = "#666666"
-GRID = "#e7e7e7"
+GRID = "#ececec"
 CONTEXT = "#b8b8b8"
 OTHER = "#d9d9d9"
-ACCENT = "#1b64be"
-SECOND = "#f47230"
+ACCENT = "#1f5fa6"
+SECOND = "#e8743b"
+THIRD = "#16a08a"
 
-# blue, orange, aqua, yellow, pink, green, violet, red (fixed order)
+# blue, orange, teal, yellow, pink, green, violet, red (fixed order;
+# checked with the dataviz validator on white, all pairs of the first
+# three and adjacent pairs of all eight)
 CATEGORICAL = (
-    "#1b64be",
-    "#f47230",
-    "#00b894",
+    "#1f5fa6",
+    "#e8743b",
+    "#16a08a",
     "#f2a600",
     "#ee7fac",
     "#008a17",
@@ -47,12 +50,12 @@ ALL_PAIRS_CAP = 3
 # one-hue blue ramp (light to dark) for magnitude
 SEQUENTIAL = LinearSegmentedColormap.from_list(
     "house_seq",
-    ["#f4f8fd", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"],
+    ["#f3f7fc", "#cfe0f3", "#8db6e3", "#4a87c9", "#1f5fa6", "#0e3a70"],
 )
 # blue <-> red with a gray midpoint for signed differences
 DIVERGING = LinearSegmentedColormap.from_list(
     "house_div",
-    ["#0e3d7e", "#338ced", "#efefef", "#eb6263", "#a51e1f"],
+    ["#0e3a70", "#4a87c9", "#efefef", "#e8743b", "#a5431b"],
 )
 
 FONT_PREFERENCE = (
@@ -126,10 +129,12 @@ def use_style():
             "axes.titlepad": 6,
             "axes.labelsize": 8.5,
             "axes.labelcolor": MUTED,
-            "axes.edgecolor": MUTED,
+            "axes.edgecolor": CONTEXT,
             "axes.linewidth": 0.6,
             "axes.spines.top": False,
             "axes.spines.right": False,
+            # Datawrapper style: gridlines replace the value axis line.
+            "axes.spines.left": False,
             "axes.grid": True,
             "axes.grid.axis": "y",
             "axes.axisbelow": True,
@@ -191,6 +196,9 @@ def headline(fig, title, subtitle=None):
 
 def source_line(fig, text):
     """Add the source line (data, size, seed) at the bottom left."""
+    # A labelled source line, as in Datawrapper's chart footers.
+    if not text.startswith("Source"):
+        text = f"Source: {text}"
     fig.text(0.0, -0.02, text, ha="left", va="top", fontsize=7, color=MUTED)
     return fig
 
