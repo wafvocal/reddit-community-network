@@ -228,11 +228,16 @@ def fig07(cfg, results, out):
         "ndcg", descending=True
     )
     pop = table.filter(pl.col("model") == "popularity").row(0, named=True)
-    top = best.row(0, named=True)
+    top, second = best.row(0, named=True), best.row(1, named=True)
+    # The two leaders were not tested against each other, so a gap
+    # under 0.005 names both.
+    lead_names = REC_NAMES[top["model"]]
+    if top["ndcg"] - second["ndcg"] < 0.005:
+        lead_names += f" and {REC_NAMES[second['model']]}"
     title = (
-        f"{REC_NAMES[top['model']]} ranks June joins best "
-        f"(NDCG@10 {top['ndcg']:.3f} against {pop['ndcg']:.3f} "
-        "for popularity)"
+        f"{lead_names} rank June joins best "
+        f"(NDCG@10 {second['ndcg']:.3f} to {top['ndcg']:.3f}, against "
+        f"{pop['ndcg']:.3f} for popularity)"
     )
     source = (
         f"Reddit, 500 subreddits. Trained on Jan-May 2024, "

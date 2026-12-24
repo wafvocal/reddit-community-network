@@ -563,6 +563,7 @@ def tradeoff_figure(curve, title, source):
                 lw=1.2,
                 zorder=3,
             )
+    ax.margins(y=0.12)  # room for the labels under the lowest point
     ax.set_xlabel("share of the top 10 outside the user's home community")
     ax.set_ylabel("NDCG@10")
     ax.xaxis.set_major_formatter(mticker.PercentFormatter(1.0, decimals=0))

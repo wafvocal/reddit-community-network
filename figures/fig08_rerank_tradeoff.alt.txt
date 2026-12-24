@@ -1,0 +1,1 @@
+Trade-off curve, June: lambda 0.0: NDCG 0.184, outside 50%; lambda 0.1: NDCG 0.179, outside 61%; lambda 0.2: NDCG 0.168, outside 71%; lambda 0.3: NDCG 0.152, outside 80%; lambda 0.4: NDCG 0.133, outside 87%; lambda 0.5: NDCG 0.109, outside 90%

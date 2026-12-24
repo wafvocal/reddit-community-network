@@ -1,0 +1,1 @@
+Two bar panels by model: popularity NDCG 0.145, outside 74%; item_knn NDCG 0.155, outside 56%; ease NDCG 0.184, outside 50%; rp3beta NDCG 0.182, outside 60%; ease_gateway_mmr NDCG 0.179, outside 61%
