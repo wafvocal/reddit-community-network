@@ -54,6 +54,7 @@ backbone_test:
   origins: ["2024-02", "2024-03", "2024-04", "2024-05"]
   score: weighted_neighbours
   metrics: [auc, recall_at_10]
+  users_per_origin: 200000          # sampled from eligible users
   bootstrap: 1000
 
 gateways:
