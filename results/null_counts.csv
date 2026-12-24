@@ -1,0 +1,14 @@
+file,rows,null_author,null_subreddit,null_count_comments,null_count_posts
+comments_2024-01.parquet,46483559,0,0,0,
+comments_2024-02.parquet,42453175,0,0,0,
+comments_2024-03.parquet,45682497,0,0,0,
+comments_2024-04.parquet,43923936,0,0,0,
+comments_2024-05.parquet,42244296,0,0,0,
+comments_2024-05.v0-truncated.parquet,32987387,0,0,0,
+comments_2024-06.parquet,41114082,0,0,0,
+submissions_2024-01.parquet,2404442,0,0,,0
+submissions_2024-02.parquet,2271597,0,0,,0
+submissions_2024-03.parquet,2384098,0,0,,0
+submissions_2024-04.parquet,2285597,0,0,,0
+submissions_2024-05.parquet,2228751,0,0,,0
+submissions_2024-06.parquet,2286433,0,0,,0
