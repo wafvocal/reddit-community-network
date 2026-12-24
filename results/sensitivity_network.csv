@@ -1,0 +1,5 @@
+check,edges,edges_main,jaccard_with_main,communities,ari_with_main,note
+comments_only,28462,28152,0.9008,9,0.714,
+no_top_2pct,25684,28152,0.8092,7,0.824,users with more than 190 actions removed
+q_0.01,27110,28152,0.963,6,0.937,
+unweighted,28152,28152,1.0,6,0.654,

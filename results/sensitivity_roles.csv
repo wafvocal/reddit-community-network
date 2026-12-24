@@ -1,0 +1,6 @@
+backbone,spearman_with_bicm
+bicm,1.0
+noise_corrected,0.219
+disparity,0.042
+cosine,0.281
+v0_inverted,-0.069
