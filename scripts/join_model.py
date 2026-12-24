@@ -104,7 +104,14 @@ def main():
         metavar="ORIGIN",
         help="only build and cache the features of one origin month",
     )
+    parser.add_argument(
+        "--variant",
+        choices=["april", "users_100k"],
+        help="registered sensitivity check: test on April, or 100,000 "
+        "users per origin; writes tables with the variant as suffix",
+    )
     args = parser.parse_args()
+    suffix = f"_{args.variant}" if args.variant else ""
     cfg = config.load()
     jm = cfg["join_model"]
     months = cfg["study"]["months"]
@@ -149,8 +156,20 @@ def main():
         for o in jm["train_origins"] + jm["test_origins"]
     }
     del inter
-    train = pl.concat([tables[o] for o in jm["train_origins"]])
-    test = pl.concat([tables[o] for o in jm["test_origins"]])
+    train_origins, test_origins = jm["train_origins"], jm["test_origins"]
+    if args.variant == "april":
+        train_origins = [o for o in train_origins if o < "2024-04"]
+        test_origins = ["2024-04"]
+    if args.variant == "users_100k":
+        sample_rng = np.random.default_rng(
+            np.random.SeedSequence(seed, spawn_key=(202,))
+        )
+        for o, t in tables.items():
+            users = t["user_id"].unique().to_numpy()
+            pick = sample_rng.choice(users, size=100_000, replace=False)
+            tables[o] = t.filter(pl.col("user_id").is_in(pick.tolist()))
+    train = pl.concat([tables[o] for o in train_origins])
+    test = pl.concat([tables[o] for o in test_origins])
     # Test only on users never seen in training, so the held-out set
     # is new in both time and users.
     overlap = test["user_id"].is_in(train["user_id"].unique().implode())
@@ -212,7 +231,7 @@ def main():
         }
     )
     print(rows[-1], flush=True)
-    pl.DataFrame(rows).write_csv(results / "join_model.csv")
+    pl.DataFrame(rows).write_csv(results / f"join_model{suffix}.csv")
 
     point, low, high = bootstrap_auc_difference(
         test["user_id"].to_numpy(),
@@ -231,7 +250,7 @@ def main():
             "bootstrap_reps": [BOOT_REPS],
             "excludes_zero": [bool(low > 0 or high < 0)],
         }
-    ).write_csv(results / "join_model_ablation.csv")
+    ).write_csv(results / f"join_model_ablation{suffix}.csv")
     print(point, low, high, flush=True)
 
     # SHAP from LightGBM's own tree explainer (pred_contrib).
@@ -249,7 +268,7 @@ def main():
             "share": (mean_abs / mean_abs.sum()).round(4),
         }
     ).sort("mean_abs_shap", descending=True)
-    shap.write_csv(results / "join_model_shap.csv")
+    shap.write_csv(results / f"join_model_shap{suffix}.csv")
     print(shap, flush=True)
 
 

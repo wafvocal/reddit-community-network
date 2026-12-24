@@ -20,7 +20,9 @@ from redditnet.figures import (
     activity_figure,
     backbone_figure,
     matrix_figure,
+    metagraph_figure,
     role_figure,
+    shap_figure,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -150,6 +152,58 @@ def fig04(cfg, results, out):
     viz.save(fig, "fig04_backbone_matrix", out, alt=alt)
 
 
+def fig05(cfg, results, out):
+    """Draw figure 5: communities and the links between them."""
+    path = ROOT / cfg["paths"]["processed"] / "backbones_pooled.npz"
+    if not path.exists():
+        return
+    weights = np.load(path)["bicm"]
+    table = pl.read_csv(results / "communities.csv").sort("sub_id")
+    labels = table["community_r1.0"].to_numpy()
+    k = int(labels.max()) + 1
+    title = f"Users overlap most within {k} communities and less across them"
+    source = (
+        "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
+        "1.0. Named: the three subreddits with the largest summed "
+        "log-lift in each community."
+    )
+    fig = metagraph_figure(
+        weights, labels, table["subreddit"].to_list(), title, source
+    )
+    alt = (
+        f"Network of {k} community nodes on a circle, sized by number of "
+        "subreddits; line width shows the share of cross-community pairs "
+        "kept in the backbone."
+    )
+    viz.save(fig, "fig05_communities", out, alt=alt)
+
+
+def fig06(cfg, results, out):
+    """Draw figure 6: what the join model relies on."""
+    path = results / "join_model_shap.csv"
+    if not path.exists():
+        return
+    table = pl.read_csv(path)
+    groups = table.group_by("group").agg(pl.col("share").sum())
+    share = dict(groups.iter_rows())
+    title = (
+        f"Size matters most, but network structure carries "
+        f"{share['structure']:.0%} of the join model"
+    )
+    model = pl.read_csv(results / "join_model.csv")
+    full = model.filter(pl.col("model") == "lightgbm_full").row(0, named=True)
+    source = (
+        f"LightGBM, origins Feb-Apr 2024, tested on {full['test_users']:,} "
+        f"users new to the model (AUC {full['auc']:.3f}). SHAP describes "
+        "the model, not cause."
+    )
+    fig = shap_figure(table, title, source)
+    alt = "Bar chart of SHAP shares by feature: " + "; ".join(
+        f"{r['feature']} {r['share']:.0%}" for r in table.iter_rows(named=True)
+    )
+    viz.save(fig, "fig06_join_model", out, alt=alt)
+
+
 def main():
     """Draw every figure whose results exist."""
     cfg = config.load()
@@ -159,6 +213,8 @@ def main():
     fig02(cfg, results, out)
     fig03(cfg, results, out)
     fig04(cfg, results, out)
+    fig05(cfg, results, out)
+    fig06(cfg, results, out)
 
 
 if __name__ == "__main__":

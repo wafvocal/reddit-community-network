@@ -4,6 +4,8 @@ Each function takes the numbers it shows as arguments, so a title can
 be checked against the same values the figure draws.
 """
 
+import matplotlib.patches as mpatches
+import matplotlib.ticker as mticker
 import numpy as np
 import polars as pl
 
@@ -258,5 +260,162 @@ def matrix_figure(weights, labels, title, source):
     bar = fig.colorbar(image, ax=ax, shrink=0.7)
     bar.set_label("log(observed / expected shared users)")
     viz.headline(fig, title, "Blank cells: pairs not in the BiCM backbone")
+    viz.source_line(fig, source)
+    return fig
+
+
+def metagraph_figure(weights, labels, names, title, source, top=3):
+    """Draw communities as nodes linked by backbone density.
+
+    Parameters
+    ----------
+    weights : numpy.ndarray
+        BiCM backbone weighted by log-lift.
+    labels : numpy.ndarray
+        Community of each subreddit, 0 the largest.
+    names : sequence of str
+        Subreddit names in the order of ``weights``.
+    title, source : str
+        Takeaway title and source line.
+    top : int
+        Subreddits named per community, by strength.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    k = int(labels.max()) + 1
+    onehot = np.eye(k)[labels]
+    links = onehot.T @ (weights > 0) @ onehot  # backbone pairs between
+    pairs = onehot.sum(0)[:, None] * onehot.sum(0)[None, :]
+    np.fill_diagonal(pairs, onehot.sum(0) * (onehot.sum(0) - 1))
+    density = np.divide(
+        links, pairs, out=np.zeros_like(links), where=pairs > 0
+    )
+    angle = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, k, endpoint=False)
+    xy = np.c_[np.cos(angle), np.sin(angle)]
+    size = onehot.sum(0)
+    strength = weights.sum(axis=1)
+
+    fig, ax = viz.new_figure(viz.FULL, 4.6)
+    off = density[np.triu_indices(k, 1)]
+    scale = off.max() if off.size and off.max() > 0 else 1
+    for a in range(k):
+        for b in range(a + 1, k):
+            if density[a, b] > 0:
+                ax.plot(
+                    *xy[[a, b]].T,
+                    color=viz.ACCENT,
+                    lw=0.4 + 5 * density[a, b] / scale,
+                    alpha=0.25 + 0.6 * density[a, b] / scale,
+                    zorder=1,
+                    solid_capstyle="round",
+                )
+    ax.scatter(
+        *xy.T,
+        s=40 + 4 * size,
+        color=viz.ACCENT,
+        zorder=3,
+        edgecolor=viz.PAPER,
+        lw=2,
+    )
+    for c in range(k):
+        members = np.nonzero(labels == c)[0]
+        lead = members[np.argsort(-strength[members])][:top]
+        text = (
+            f"{int(size[c])} subreddits, {density[c, c]:.0%} linked\n"
+            + ", ".join(names[m] for m in lead)
+        )
+        ha = (
+            "left"
+            if xy[c, 0] > 0.05
+            else "right"
+            if xy[c, 0] < -0.05
+            else "center"
+        )
+        ax.annotate(
+            text,
+            xy[c],
+            xytext=(xy[c] * 1.28),
+            ha=ha,
+            va="center",
+            fontsize=7.5,
+            color=viz.INK,
+        )
+    ax.set_xlim(-2.1, 2.1)
+    ax.set_ylim(-1.5, 1.5)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    viz.headline(
+        fig,
+        title,
+        "Each node is a community; line width is the share of subreddit "
+        "pairs between two communities that are in the backbone",
+    )
+    viz.source_line(fig, source)
+    return fig
+
+
+def shap_figure(table, title, source):
+    """Draw each feature's share of mean absolute SHAP value.
+
+    Parameters
+    ----------
+    table : polars.DataFrame
+        ``results/join_model_shap.csv``.
+    title, source : str
+        Takeaway title and source line.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    names = {
+        "candidate_size": "Size of the candidate subreddit",
+        "bicm_log_lift": "Shared-user excess with the user's subreddits",
+        "gateway_edges": "Gateway links from the user's subreddits",
+        "within_z": "Candidate's centrality in its community",
+        "user_breadth": "Number of subreddits the user is in",
+        "same_community_share": "User's subreddits in its community",
+        "participation": "Candidate's spread across communities",
+        "user_activity": "User's comments and posts",
+        "candidate_growth": "Growth of the candidate since last month",
+    }
+    colors = {
+        "activity": viz.CONTEXT,
+        "structure": viz.ACCENT,
+        "roles": viz.SECOND,
+    }
+    t = table.sort("share")
+    fig, ax = viz.new_figure(viz.FULL, 3.4)
+    y = np.arange(t.height)
+    ax.barh(y, t["share"], color=[colors[g] for g in t["group"]], height=0.62)
+    for yy, v in zip(y, t["share"], strict=True):
+        ax.annotate(
+            f"{v:.0%}",
+            (v, yy),
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=8,
+        )
+    ax.set_yticks(y, [names[f] for f in t["feature"]])
+    ax.set_xlabel("share of the model's mean absolute SHAP value")
+    ax.xaxis.set_major_formatter(mticker.PercentFormatter(1.0, decimals=0))
+    ax.grid(axis="x")
+    ax.grid(axis="y", visible=False)
+    totals = t.group_by("group").agg(pl.col("share").sum())
+    share = dict(totals.iter_rows())
+    handles = [
+        mpatches.Patch(color=colors[g], label=f"{g} ({share[g]:.0%})")
+        for g in ("activity", "structure", "roles")
+    ]
+    ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=8)
+    viz.headline(
+        fig,
+        title,
+        "Which signals the join model relies on (May "
+        "activity predicting June joins)",
+    )
     viz.source_line(fig, source)
     return fig

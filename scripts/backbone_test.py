@@ -70,11 +70,19 @@ def main():
         action="append",
         help="run only these origin months; rows for others are kept",
     )
+    parser.add_argument(
+        "--min-actions",
+        type=int,
+        default=1,
+        help="count a join only with at least this many actions in t + 1",
+    )
     args = parser.parse_args()
+    # The sensitivity run with stricter joins writes its own tables.
+    suffix = "" if args.min_actions == 1 else f"_min{args.min_actions}"
     origins = args.origin or bt["origins"]
     inter = pl.read_parquet(
         ROOT / cfg["paths"]["interim"] / "interactions.parquet",
-        columns=["user_id", "sub_id", "month"],
+        columns=["user_id", "sub_id", "month", "n_comments", "n_posts"],
     )
     n_users = int(inter["user_id"].max()) + 1
     n_subs = cfg["universe"]["size"]
@@ -101,7 +109,7 @@ def main():
             bt["disparity_alpha"],
         )
         history, current, joins = origin_sets(
-            inter, n_users, n_subs, origin, months
+            inter, n_users, n_subs, origin, months, args.min_actions
         )
         n_joins = np.asarray(joins.sum(axis=1)).ravel()
         n_cand = n_subs - np.asarray(history.sum(axis=1)).ravel()
@@ -117,7 +125,7 @@ def main():
         # Popularity baseline (not in the plan; see the deviations log):
         # every candidate scores its number of active users at t.
         popularity = np.asarray(current.sum(axis=0)).ravel().astype(float)
-        metrics = {name: ([], []) for name in ALL}
+        metrics = {name: ([], [], []) for name in ALL}
         # Chunks of users keep the dense score matrices small.
         for start in range(0, users.size, CHUNK):
             part = users[start : start + CHUNK]
@@ -129,13 +137,15 @@ def main():
                     scores = np.broadcast_to(popularity, (part.size, n_subs))
                 else:
                     scores = np.asarray(x @ weights[name])
-                auc, recall = user_metrics(scores, candidates, positives)
-                metrics[name][0].append(auc)
-                metrics[name][1].append(recall)
+                for store, value in zip(
+                    metrics[name],
+                    user_metrics(scores, candidates, positives),
+                    strict=True,
+                ):
+                    store.append(value)
         for name in ALL:
-            auc = np.concatenate(metrics[name][0])
-            recall = np.concatenate(metrics[name][1])
-            metrics[name] = (auc, recall)
+            auc, recall, ndcg = (np.concatenate(m) for m in metrics[name])
+            metrics[name] = (auc, recall, ndcg)
             rows.append(
                 {
                     "origin": origin,
@@ -150,10 +160,15 @@ def main():
                     ),
                     "auc": round(float(auc.mean()), 4),
                     "recall_at_10": round(float(recall.mean()), 4),
+                    "ndcg_at_10": round(float(ndcg.mean()), 4),
                 }
             )
             print(rows[-1], flush=True)
-        for metric, index in (("auc", 0), ("recall_at_10", 1)):
+        for metric, index in (
+            ("auc", 0),
+            ("recall_at_10", 1),
+            ("ndcg_at_10", 2),
+        ):
             for family, family_pairs in FAMILIES.items():
                 pairs = []
                 for a, b in family_pairs:
@@ -181,8 +196,8 @@ def main():
                     r["p_holm"] = float(p_holm)
                 pair_rows.extend(pairs)
         # Save after each origin so a failure keeps finished months.
-        merge(results / "backbone_test.csv", rows, origins)
-        merge(results / "backbone_test_pairs.csv", pair_rows, origins)
+        merge(results / f"backbone_test{suffix}.csv", rows, origins)
+        merge(results / f"backbone_test_pairs{suffix}.csv", pair_rows, origins)
 
 
 if __name__ == "__main__":

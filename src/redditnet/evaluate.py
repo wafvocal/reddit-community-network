@@ -17,7 +17,7 @@ def next_month(month, months):
     return months[months.index(month) + 1]
 
 
-def origin_sets(inter, n_users, n_subs, origin, months):
+def origin_sets(inter, n_users, n_subs, origin, months, min_actions=1):
     """Return history, origin-month and join matrices for one origin.
 
     Parameters
@@ -30,6 +30,9 @@ def origin_sets(inter, n_users, n_subs, origin, months):
         Month t.
     months : list of str
         Study months in order.
+    min_actions : int
+        Smallest number of actions in t + 1 for a join; values above 1
+        need ``n_comments`` and ``n_posts`` columns.
 
     Returns
     -------
@@ -52,7 +55,12 @@ def origin_sets(inter, n_users, n_subs, origin, months):
 
     history = matrix(inter.filter(pl.col("month").is_in(seen)))
     current = matrix(inter.filter(pl.col("month") == origin))
-    after = matrix(inter.filter(pl.col("month") == target))
+    later = inter.filter(pl.col("month") == target)
+    if min_actions > 1:
+        later = later.filter(
+            pl.col("n_comments") + pl.col("n_posts") >= min_actions
+        )
+    after = matrix(later)
     joins = after > history
     return history, current, joins.tocsr()
 
@@ -71,9 +79,10 @@ def user_metrics(scores, candidates, positives, k=10):
 
     Returns
     -------
-    auc, recall : numpy.ndarray
-        One value per user. Ties count half, so a user whose
-        candidates all score the same gets AUC 0.5.
+    auc, recall, ndcg : numpy.ndarray
+        One value per user. Ties count half in the AUC, so a user whose
+        candidates all score the same gets AUC 0.5. NDCG at k uses
+        binary gains.
     """
     masked = np.where(candidates, scores, -np.inf)
     ranks = stats.rankdata(masked, axis=1)  # ascending, ties averaged
@@ -89,7 +98,11 @@ def user_metrics(scores, candidates, positives, k=10):
     top = np.argsort(-masked, axis=1, kind="stable")[:, :k]
     hits = np.take_along_axis(positives, top, axis=1).sum(axis=1)
     recall = hits / n_pos
-    return auc, recall
+    discount = 1.0 / np.log2(np.arange(2, k + 2))
+    gains = np.take_along_axis(positives, top, axis=1) @ discount
+    ideal = np.cumsum(discount)[np.minimum(n_pos, k) - 1]
+    ndcg = gains / ideal
+    return auc, recall, ndcg
 
 
 def paired_bootstrap(diff, reps=1000, rng=None, batch=100):

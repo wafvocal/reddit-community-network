@@ -67,3 +67,18 @@ def test_activity_null_absorbs_heavy_users():
     activity = gateways.gateway_test(current, joins, null="activity")
     assert size["gateway"].sum() > 20
     assert activity["gateway"].sum() <= 2
+
+
+def test_hypergeometric_agrees_with_poisson_on_planted_move():
+    """Both tail tests find the planted gateway."""
+    rng = np.random.default_rng(5)
+    current, joins = random_moves(rng)
+    current, joins = current.tolil(), joins.tolil()
+    movers = np.nonzero(current[:, 0].toarray().ravel())[0][:150]
+    for u in movers:
+        if not current[u, 5]:
+            joins[u, 5] = True
+    current, joins = current.tocsr(), joins.tocsr()
+    exact = gateways.gateway_test(current, joins, test="hypergeometric")
+    approx = gateways.gateway_test(current, joins)
+    assert exact["gateway"][0, 5] and approx["gateway"][0, 5]

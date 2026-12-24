@@ -37,7 +37,7 @@ def test_auc_matches_sklearn():
     positives = candidates & (rng.random((20, 15)) < 0.3)
     positives[:, 0] = candidates[:, 0]
     keep = (positives.sum(1) > 0) & ((candidates & ~positives).sum(1) > 0)
-    auc, recall = evaluate.user_metrics(
+    auc, recall, _ = evaluate.user_metrics(
         scores[keep], candidates[keep], positives[keep], k=5
     )
     for row, value in zip(np.nonzero(keep)[0], auc, strict=True):
@@ -53,8 +53,10 @@ def test_recall_counts_top_k():
     scores = np.array([[5.0, 4.0, 3.0, 2.0]])
     candidates = np.array([[False, True, True, True]])
     positives = np.array([[False, True, False, True]])
-    _, recall = evaluate.user_metrics(scores, candidates, positives, k=2)
+    _, recall, ndcg = evaluate.user_metrics(scores, candidates, positives, k=2)
     assert recall.tolist() == [0.5]
+    # One hit at rank 1 of an ideal two: 1 / (1 + 1 / log2(3)).
+    assert ndcg[0] == pytest.approx(1 / (1 + 1 / np.log2(3)))
 
 
 def test_bootstrap_and_holm():

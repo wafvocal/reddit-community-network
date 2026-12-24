@@ -24,7 +24,9 @@ from scipy import stats
 from redditnet.bicm import benjamini_hochberg
 
 
-def gateway_test(current, joins, q=0.05, min_movers=20, null="size"):
+def gateway_test(
+    current, joins, q=0.05, min_movers=20, null="size", test="poisson"
+):
     """Return observed and expected movers and the gateway decision.
 
     Parameters
@@ -39,6 +41,11 @@ def gateway_test(current, joins, q=0.05, min_movers=20, null="size"):
         Smallest number of movers for a gateway.
     null : {"size", "activity"}
         Expected-count model (see the module docstring).
+    test : {"poisson", "hypergeometric"}
+        Tail test. The hypergeometric test is the exact version of the
+        size null: of the active users, ``in A`` are drawn and the
+        joiners of B are the successes. It applies to the size null
+        only.
 
     Returns
     -------
@@ -62,8 +69,16 @@ def gateway_test(current, joins, q=0.05, min_movers=20, null="size"):
     else:
         raise ValueError(f"unknown null: {null}")
 
-    # P(X >= observed) for X ~ Poisson(expected).
-    log_p = stats.poisson.logsf(observed - 1, expected)
+    if test == "poisson":
+        # P(X >= observed) for X ~ Poisson(expected).
+        log_p = stats.poisson.logsf(observed - 1, expected)
+    elif test == "hypergeometric" and null == "size":
+        total = int(active.sum())
+        log_p = stats.hypergeom.logsf(
+            observed - 1, total, in_a[:, None], joins_b[None, :]
+        )
+    else:
+        raise ValueError(f"unsupported test: {test} with null {null}")
     off = ~np.eye(len(in_a), dtype=bool) & (expected > 0)
     keep = np.zeros_like(off)
     keep[off] = benjamini_hochberg(log_p[off], q)

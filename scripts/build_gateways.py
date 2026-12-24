@@ -28,7 +28,11 @@ from redditnet.gateways import gateway_score, gateway_test
 
 ROOT = Path(__file__).resolve().parent.parent
 # "size" is the registered null; "activity" is the logged deviation.
-NULLS = ("size", "activity")
+NULLS = (
+    ("size", "poisson"),
+    ("activity", "poisson"),
+    ("size", "hypergeometric"),  # registered sensitivity check
+)
 
 
 def top_edges(edges, n=500):
@@ -82,14 +86,20 @@ def main():
     edges, summary, roles = [], [], []
     labels = table["community_r1.0"].to_numpy()
     participation = table["participation"].to_numpy()
-    for null in NULLS:
+    for null, test in NULLS:
+        label = null if test == "poisson" else f"{null}_{test}"
         any_gateway = np.zeros((n_subs, n_subs), dtype=bool)
         for origin in cfg["backbone_test"]["origins"]:
             _, current, joins = origin_sets(
                 inter, n_users, n_subs, origin, months
             )
             res = gateway_test(
-                current, joins, gw["bh_q"], gw["min_movers"], null=null
+                current,
+                joins,
+                gw["bh_q"],
+                gw["min_movers"],
+                null=null,
+                test=test,
             )
             gate = res["gateway"]
             any_gateway |= gate
@@ -98,7 +108,7 @@ def main():
             edges.append(
                 pl.DataFrame(
                     {
-                        "null": null,
+                        "null": label,
                         "origin": origin,
                         "target": next_month(origin, months),
                         "from": names[a],
@@ -113,7 +123,7 @@ def main():
             tested = (~np.eye(n_subs, dtype=bool)) & (res["expected"] > 0)
             summary.append(
                 {
-                    "null": null,
+                    "null": label,
                     "origin": origin,
                     "pairs_tested": int(tested.sum()),
                     "gateways": int(gate.sum()),
@@ -126,14 +136,16 @@ def main():
 
         # RQ4 on the pooled partition at the primary resolution.
         score = gateway_score(any_gateway, labels)
-        column = "gateway_score" if null == "size" else f"gateway_score_{null}"
+        column = (
+            "gateway_score" if label == "size" else f"gateway_score_{label}"
+        )
         table = table.with_columns(pl.Series(column, score))
         rho, low, high = spearman_interval(
             participation, score.astype(float), 1000, rng
         )
         roles.append(
             {
-                "null": null,
+                "null": label,
                 "test": "participation vs gateway score",
                 "subreddits": n_subs,
                 "spearman_rho": round(rho, 3),
