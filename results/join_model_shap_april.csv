@@ -1,0 +1,10 @@
+feature,group,mean_abs_shap,share
+candidate_size,activity,0.96818,0.3973
+bicm_log_lift,structure,0.52292,0.2146
+gateway_edges,structure,0.28028,0.115
+within_z,roles,0.16997,0.0697
+user_breadth,activity,0.15836,0.065
+same_community_share,structure,0.09858,0.0404
+participation,roles,0.09314,0.0382
+user_activity,activity,0.08836,0.0363
+candidate_growth,activity,0.05728,0.0235
