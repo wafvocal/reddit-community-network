@@ -9,7 +9,6 @@ authors:
     given-names: Welch Allyn
 repository-code: "https://github.com/wafvocal/reddit-community-network"
 version: 0.1.0
-license: MIT
 keywords:
   - network science
   - bipartite projection

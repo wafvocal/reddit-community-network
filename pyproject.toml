@@ -9,8 +9,6 @@ description = """\
 Which subreddits share more users than chance predicts: \
 a co-membership network of Reddit, Jan-Jun 2024"""
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "polars>=1.30",
