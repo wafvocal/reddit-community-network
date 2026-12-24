@@ -2493,7 +2493,7 @@ z
    </g>
    <g id="text_19">
     <!-- λ 0.0 -->
-    <g style="fill: #666666" transform="translate(47.99092 73.994608) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(64.492092 68.994608) scale(0.07 -0.07)">
      <defs>
       <path id="Inter18pt-Regular-3bb" d="M 153 0 
 L 1478 3469 
@@ -2539,7 +2539,7 @@ z
    </g>
    <g id="text_20">
     <!-- λ 0.1 -->
-    <g style="fill: #666666" transform="translate(148.134741 83.39372) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(132.438569 78.39372) scale(0.07 -0.07)">
      <use xlink:href="#Inter18pt-Regular-3bb"/>
      <use xlink:href="#Inter18pt-Regular-20" transform="translate(62.744141 0)"/>
      <use xlink:href="#Inter18pt-Regular-30" transform="translate(90.185547 0)"/>
@@ -2549,7 +2549,7 @@ z
    </g>
    <g id="text_21">
     <!-- λ 0.2 -->
-    <g style="fill: #666666" transform="translate(244.51159 104.247821) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(228.108308 99.247821) scale(0.07 -0.07)">
      <use xlink:href="#Inter18pt-Regular-3bb"/>
      <use xlink:href="#Inter18pt-Regular-20" transform="translate(62.744141 0)"/>
      <use xlink:href="#Inter18pt-Regular-30" transform="translate(90.185547 0)"/>
@@ -2559,7 +2559,7 @@ z
    </g>
    <g id="text_22">
     <!-- λ 0.3 -->
-    <g style="fill: #666666" transform="translate(325.695131 134.286035) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(309.242084 129.286035) scale(0.07 -0.07)">
      <defs>
       <path id="Inter18pt-Regular-33" d="M 1975 -66 
 Q 1513 -66 1156 100 
@@ -2615,7 +2615,7 @@ z
    </g>
    <g id="text_23">
     <!-- λ 0.4 -->
-    <g style="fill: #666666" transform="translate(387.378328 171.313877) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(370.832859 166.313877) scale(0.07 -0.07)">
      <use xlink:href="#Inter18pt-Regular-3bb"/>
      <use xlink:href="#Inter18pt-Regular-20" transform="translate(62.744141 0)"/>
      <use xlink:href="#Inter18pt-Regular-30" transform="translate(90.185547 0)"/>
@@ -2625,7 +2625,7 @@ z
    </g>
    <g id="text_24">
     <!-- λ 0.5 -->
-    <g style="fill: #666666" transform="translate(413.977453 217.474593) scale(0.07 -0.07)">
+    <g style="fill: #666666" transform="translate(397.608078 212.474593) scale(0.07 -0.07)">
      <use xlink:href="#Inter18pt-Regular-3bb"/>
      <use xlink:href="#Inter18pt-Regular-20" transform="translate(62.744141 0)"/>
      <use xlink:href="#Inter18pt-Regular-30" transform="translate(90.185547 0)"/>

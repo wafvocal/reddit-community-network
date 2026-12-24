@@ -12,7 +12,21 @@ import polars as pl
 from redditnet import viz
 
 
-def activity_figure(ccdf, actions, tails, title, source):
+def lorenz_points(actions, points=2000):
+    """Return about ``points`` (share of users, share of actions) pairs.
+
+    Users are sorted from least to most active. The subsample keeps
+    both ends, so the curve runs from (0, 0) to (1, 1).
+    """
+    x = np.sort(np.asarray(actions))
+    cum = np.concatenate([[0.0], np.cumsum(x) / x.sum()])
+    pop = np.linspace(0, 1, cum.size)
+    step = max(1, cum.size // points)
+    keep = np.unique(np.r_[np.arange(0, cum.size, step), cum.size - 1])
+    return pop[keep], cum[keep]
+
+
+def activity_figure(ccdf, actions, tails, title, source, lorenz=None):
     """Draw the activity CCDF beside the Lorenz curve.
 
     Parameters
@@ -20,9 +34,12 @@ def activity_figure(ccdf, actions, tails, title, source):
     ccdf : polars.DataFrame
         Columns ``actions`` and ``share_at_least``.
     actions : numpy.ndarray
-        Actions per user, for the Lorenz curve.
+        Actions per user, for the Lorenz curve; may be None when
+        ``lorenz`` is given.
     tails : dict
         One row of ``results/tails.csv``.
+    lorenz : tuple of numpy.ndarray, optional
+        Precomputed Lorenz points from ``lorenz_points``.
     title : str
         Takeaway title.
     source : str
@@ -62,11 +79,8 @@ def activity_figure(ccdf, actions, tails, title, source):
     left.grid(axis="both")
     left.tick_params(which="minor", length=0)
 
-    x = np.sort(actions)
-    cum = np.concatenate([[0], np.cumsum(x) / x.sum()])
-    pop = np.linspace(0, 1, cum.size)
-    step = max(1, cum.size // 2000)
-    right.plot(pop[::step], cum[::step], color=viz.ACCENT, lw=1.8)
+    pop, cum = lorenz_points(actions) if lorenz is None else lorenz
+    right.plot(pop, cum, color=viz.ACCENT, lw=1.8)
     right.plot([0, 1], [0, 1], color=viz.CONTEXT, lw=1, ls="--")
     right.annotate(
         f"Gini {tails['gini']:.3f}\n"
@@ -264,7 +278,12 @@ def matrix_figure(weights, labels, title, source):
     ax.set_xlabel("subreddits, grouped by community (C1 largest)")
     bar = fig.colorbar(image, ax=ax, shrink=0.7)
     bar.set_label("log(observed / expected shared users)")
-    viz.headline(fig, title, "Blank cells: pairs not in the BiCM backbone")
+    viz.headline(
+        fig,
+        title,
+        "Blank cells: pairs not in the BiCM backbone. C6 (2 subreddits) "
+        "and C7 (1) are the thin strips at the end",
+    )
     viz.source_line(fig, source)
     return fig
 
@@ -305,7 +324,7 @@ def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
     size = onehot.sum(0)
     strength = weights.sum(axis=1) if users is None else users
 
-    fig, ax = viz.new_figure(viz.FULL, 4.6)
+    fig, ax = viz.new_figure(viz.FULL, 3.9)
     off = density[np.triu_indices(k, 1)]
     scale = off.max() if off.size and off.max() > 0 else 1
     for a in range(k):
@@ -331,10 +350,12 @@ def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
         members = np.nonzero(labels == c)[0]
         lead = members[np.argsort(-strength[members])][:top]
         n = int(size[c])
+        inside = (
+            f"{density[c, c]:.0%} of pairs linked" if n > 1 else "no pairs"
+        )
         text = (
             f"C{c + 1}: {n} subreddit{'s' if n != 1 else ''}, "
-            f"{density[c, c]:.0%} of pairs linked\n"
-            + ", ".join(names[m] for m in lead)
+            f"{inside}\n" + ", ".join(names[m] for m in lead)
         )
         ha = (
             "left"
@@ -352,8 +373,8 @@ def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
             fontsize=7.5,
             color=viz.INK,
         )
-    ax.set_xlim(-2.1, 2.1)
-    ax.set_ylim(-1.5, 1.5)
+    ax.set_xlim(-2.0, 2.0)
+    ax.set_ylim(-1.35, 1.3)
     ax.set_aspect("equal")
     ax.axis("off")
     viz.headline(
@@ -439,15 +460,16 @@ REC_NAMES = {
 }
 
 
-def recommender_figure(table, lead, title, source):
-    """Draw June accuracy and discovery for each recommender.
+def recommender_figure(table, pairs, title, source):
+    """Draw June gains over popularity and reach for each recommender.
 
     Parameters
     ----------
     table : polars.DataFrame
         ``results/recommender_test.csv``.
-    lead : str
-        The re-ranked model's name, as in ``table``.
+    pairs : polars.DataFrame
+        ``results/recommender_pairs.csv``; the ``vs_popularity`` rows
+        give each model's NDCG@10 gain and its 95% interval.
     title, source : str
         Takeaway title and source line.
 
@@ -455,54 +477,69 @@ def recommender_figure(table, lead, title, source):
     -------
     matplotlib.figure.Figure
     """
-    reranked = f"{lead}_gateway_mmr"
-    names = dict(REC_NAMES)
-    names[reranked] = f"{REC_NAMES[lead]} + gateway re-ranking"
-    order = (
-        table.filter(pl.col("model") != reranked)
-        .sort("ndcg")["model"]
-        .to_list()
+    gains = pairs.filter(pl.col("family") == "vs_popularity").sort(
+        "difference"
     )
-    order = [reranked, *order]  # re-ranked list at the bottom
-    colors = {
-        "popularity": viz.SECOND,
-        lead: viz.ACCENT,
-        reranked: viz.THIRD,
-    }
-    fig, axes = viz.new_figure(viz.FULL, 3.0, ncols=2, sharey=True)
-    panels = [
-        ("ndcg", "NDCG@10"),
-        ("outside_share", "top 10 outside the home community"),
-    ]
-    for ax, (col, label) in zip(axes, panels, strict=True):
-        for y, model in enumerate(order):
-            value = table.filter(pl.col("model") == model)[col][0]
-            ax.barh(y, value, height=0.6, color=colors.get(model, viz.CONTEXT))
-            fmt = f"{value:.3f}" if col == "ndcg" else f"{value:.0%}"
-            ax.annotate(
-                fmt,
-                (value, y),
-                xytext=(4, 0),
-                textcoords="offset points",
-                va="center",
-                fontsize=8,
-                color=viz.INK,
-            )
-        ax.set_xlabel(label)
+    order = gains["a"].to_list()
+    fig, (left, right) = viz.new_figure(viz.FULL, 2.8, ncols=2, sharey=True)
+    for y, row in enumerate(gains.iter_rows(named=True)):
+        left.plot(
+            [row["ci_low"], row["ci_high"]], [y, y], color=viz.ACCENT, lw=2
+        )
+        left.scatter(row["difference"], y, s=28, color=viz.ACCENT, zorder=3)
+        left.annotate(
+            f"+{row['difference']:.3f}",
+            (row["ci_high"], y),
+            xytext=(6, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=8,
+            color=viz.INK,
+        )
+    left.axvline(0, color=viz.MUTED, lw=0.8, ls=":")
+    left.set_xlim(-0.004, gains["ci_high"].max() * 1.3)
+    left.set_xlabel("NDCG@10 gain over popularity (95% CI)")
+    left.set_title("a  Accuracy", loc="left", fontweight="bold")
+
+    reach = {r["model"]: r for r in table.iter_rows(named=True)}
+    pop = reach["popularity"]["outside_share"]
+    for y, model in enumerate(order):
+        value = reach[model]["outside_share"]
+        right.plot([pop, value], [y, y], color=viz.CONTEXT, lw=1)
+        right.scatter(value, y, s=28, color=viz.ACCENT, zorder=3)
+        right.annotate(
+            f"{value:.0%}",
+            (value, y),
+            xytext=(0, 7),
+            textcoords="offset points",
+            ha="center",
+            fontsize=8,
+            color=viz.INK,
+        )
+    right.axvline(pop, color=viz.SECOND, lw=1.2)
+    right.annotate(
+        f"popularity {pop:.0%}",
+        (pop, len(order) - 0.55),
+        xytext=(-4, 0),
+        textcoords="offset points",
+        ha="right",
+        fontsize=7.5,
+        color=viz.INK,
+    )
+    right.xaxis.set_major_formatter(mticker.PercentFormatter(1.0, decimals=0))
+    right.set_xlim(0.4, 0.8)
+    right.set_xlabel("top 10 outside the home community")
+    right.set_title("b  Reach", loc="left", fontweight="bold")
+    left.set_yticks(range(len(order)), [REC_NAMES[m] for m in order])
+    left.set_ylim(-0.6, len(order) - 0.3)
+    for ax in (left, right):
         ax.grid(axis="x")
         ax.grid(axis="y", visible=False)
-        ax.set_xlim(0, table[col].max() * 1.22)
-    axes[1].xaxis.set_major_formatter(
-        mticker.PercentFormatter(1.0, decimals=0)
-    )
-    axes[0].set_yticks(range(len(order)), [names[m] for m in order])
-    axes[0].set_title("a  Accuracy", loc="left", fontweight="bold")
-    axes[1].set_title("b  Discovery", loc="left", fontweight="bold")
     viz.headline(
         fig,
         title,
-        "June 2024 joins. NDCG@10 is higher when joined subreddits sit "
-        "nearer the top of the list of 10",
+        "June 2024 joins; models tuned on May. NDCG@10 is higher when "
+        "joined subreddits sit nearer the top of the list of 10",
     )
     viz.source_line(fig, source)
     return fig
@@ -542,13 +579,14 @@ def tradeoff_figure(curve, title, source):
             color=viz.MUTED if stage == "May" else viz.INK,
         )
         if stage == "June":
-            for r in rows.iter_rows(named=True):
+            for i, r in enumerate(rows.iter_rows(named=True)):
+                first = i == 0  # keep the first label clear of the y axis
                 ax.annotate(
                     f"\u03bb {r['lambda']:.1f}",
                     (r["outside_share"], r["ndcg"]),
-                    xytext=(0, -9),
+                    xytext=(8, -4) if first else (-8, -4),
                     textcoords="offset points",
-                    ha="center",
+                    ha="left" if first else "right",
                     va="top",
                     fontsize=7,
                     color=viz.MUTED,

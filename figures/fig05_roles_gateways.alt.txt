@@ -1,1 +1,1 @@
-Scatter of 500 subreddits: participation coefficient against within-community z-score, point size by gateway score. The eight largest gateways are named.
+Scatter of 500 subreddits: participation coefficient against within-community z-score, point size by gateway edges into other communities. The eight largest gateways are named.

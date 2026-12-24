@@ -20,6 +20,7 @@ from redditnet.figures import (
     REC_NAMES,
     activity_figure,
     backbone_figure,
+    lorenz_points,
     matrix_figure,
     metagraph_figure,
     recommender_figure,
@@ -32,18 +33,37 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def fig01(cfg, results, out):
-    """Draw figure 1: activity tail and inequality."""
+    """Draw figure 1: activity tail and inequality.
+
+    The Lorenz points are saved to ``results/lorenz.csv`` when the
+    interaction table is present, so the figure can be redrawn from
+    ``results/`` alone.
+    """
     tails = pl.read_csv(results / "tails.csv").row(0, named=True)
     ccdf = pl.read_csv(results / "activity_ccdf.csv")
-    actions = (
-        pl.scan_parquet(
-            ROOT / cfg["paths"]["interim"] / "interactions.parquet"
+    table = ROOT / cfg["paths"]["interim"] / "interactions.parquet"
+    if table.exists():
+        actions = (
+            pl.scan_parquet(table)
+            .group_by("user_id")
+            .agg(
+                (pl.col("n_comments").sum() + pl.col("n_posts").sum()).alias(
+                    "a"
+                )
+            )
+            .collect()["a"]
+            .to_numpy()
         )
-        .group_by("user_id")
-        .agg((pl.col("n_comments").sum() + pl.col("n_posts").sum()).alias("a"))
-        .collect()["a"]
-        .to_numpy()
-    )
+        pop, cum = lorenz_points(actions)
+        pl.DataFrame({"user_share": pop, "action_share": cum}).write_csv(
+            results / "lorenz.csv"
+        )
+    elif (results / "lorenz.csv").exists():
+        points = pl.read_csv(results / "lorenz.csv")
+        pop = points["user_share"].to_numpy()
+        cum = points["action_share"].to_numpy()
+    else:
+        return
     top = round(100 * tails["top_1pct_share"])
     title = f"The most active 1% of users make {top}% of all actions"
     source = (
@@ -52,7 +72,7 @@ def fig01(cfg, results, out):
         "Tail fit: discrete power law above x_min. A lognormal and a "
         "truncated power law both fit better (likelihood-ratio p < 1e-30)."
     )
-    fig = activity_figure(ccdf, np.asarray(actions), tails, title, source)
+    fig = activity_figure(ccdf, None, tails, title, source, lorenz=(pop, cum))
     alt = (
         f"Left: log-log CCDF of actions per user with a power-law fit "
         f"from {tails['xmin']:.0f} (alpha {tails['alpha']:.2f}). Right: "
@@ -62,7 +82,74 @@ def fig01(cfg, results, out):
 
 
 def fig02(cfg, results, out):
-    """Draw figure 2: which backbone predicts next-month joins."""
+    """Draw figure 2: the backbone ordered by community."""
+    processed = ROOT / cfg["paths"]["processed"]
+    path = processed / "backbones_pooled.npz"
+    if not path.exists():
+        return
+    weights = np.load(path)["bicm"]
+    table = pl.read_csv(results / "communities.csv")
+    labels = table.sort("sub_id")["community_r1.0"].to_numpy()
+    summary = (
+        pl.read_csv(results / "community_summary.csv")
+        .filter(pl.col("resolution") == 1.0)
+        .row(0, named=True)
+    )
+    k = summary["communities"]
+    title = f"The validated backbone splits into {k} communities"
+    source = (
+        f"BiCM backbone of Jan-Jun 2024 ({int((weights > 0).sum() // 2):,} "
+        f"pairs). Leiden consensus of 20 seeds, modularity "
+        f"{summary['modularity']:.3f}."
+    )
+    fig = matrix_figure(weights, labels, title, source)
+    alt = (
+        f"Matrix of 500 by 500 subreddits ordered into {k} communities; "
+        "darker cells show higher log-lift, blank cells are pairs outside "
+        "the backbone."
+    )
+    viz.save(fig, "fig02_backbone_matrix", out, alt=alt)
+
+
+def fig03(cfg, results, out):
+    """Draw figure 3: communities and the links between them."""
+    path = ROOT / cfg["paths"]["processed"] / "backbones_pooled.npz"
+    if not path.exists():
+        return
+    weights = np.load(path)["bicm"]
+    table = pl.read_csv(results / "communities.csv").sort("sub_id")
+    labels = table["community_r1.0"].to_numpy()
+    k = int(labels.max()) + 1
+    title = (
+        f"Each of the {k} communities links more densely inside "
+        "than to any other community"
+    )
+    source = (
+        "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
+        "1.0.\nEach community is named by its three largest subreddits "
+        "(most users)."
+    )
+    users = np.load(ROOT / cfg["paths"]["processed"] / "network_pooled.npz")[
+        "sub_degree"
+    ]
+    fig = metagraph_figure(
+        weights,
+        labels,
+        table["subreddit"].to_list(),
+        title,
+        source,
+        users=users[table["sub_id"].to_numpy()],
+    )
+    alt = (
+        f"Network of {k} community nodes on a circle, sized by number of "
+        "subreddits; line width shows the share of cross-community pairs "
+        "kept in the backbone."
+    )
+    viz.save(fig, "fig03_communities", out, alt=alt)
+
+
+def fig04(cfg, results, out):
+    """Draw figure 4: which backbone predicts next-month joins."""
     path = results / "backbone_test.csv"
     if not path.exists():
         return
@@ -95,8 +182,8 @@ def fig02(cfg, results, out):
     viz.save(fig, "fig04_backbone_test", out, alt=alt)
 
 
-def fig03(cfg, results, out):
-    """Draw figure 3: roles and gateways."""
+def fig05(cfg, results, out):
+    """Draw figure 5: roles and gateways."""
     table = pl.read_csv(results / "communities.csv")
     column = "gateway_score_activity"
     if column not in table.columns:
@@ -119,74 +206,11 @@ def fig03(cfg, results, out):
     fig = role_figure(table, 8, title, source, column)
     alt = (
         "Scatter of 500 subreddits: participation coefficient against "
-        "within-community z-score, point size by gateway score. The eight "
+        "within-community z-score, point size by gateway edges into "
+        "other communities. The eight "
         "largest gateways are named."
     )
     viz.save(fig, "fig05_roles_gateways", out, alt=alt)
-
-
-def fig04(cfg, results, out):
-    """Draw figure 4: the backbone ordered by community."""
-    processed = ROOT / cfg["paths"]["processed"]
-    path = processed / "backbones_pooled.npz"
-    if not path.exists():
-        return
-    weights = np.load(path)["bicm"]
-    table = pl.read_csv(results / "communities.csv")
-    labels = table.sort("sub_id")["community_r1.0"].to_numpy()
-    summary = (
-        pl.read_csv(results / "community_summary.csv")
-        .filter(pl.col("resolution") == 1.0)
-        .row(0, named=True)
-    )
-    k = summary["communities"]
-    title = f"The validated backbone splits into {k} communities"
-    source = (
-        f"BiCM backbone of Jan-Jun 2024 ({int((weights > 0).sum() // 2):,} "
-        f"pairs). Leiden consensus of 20 seeds, modularity "
-        f"{summary['modularity']:.3f}."
-    )
-    fig = matrix_figure(weights, labels, title, source)
-    alt = (
-        f"Matrix of 500 by 500 subreddits ordered into {k} communities; "
-        "darker cells show higher log-lift, blank cells are pairs outside "
-        "the backbone."
-    )
-    viz.save(fig, "fig02_backbone_matrix", out, alt=alt)
-
-
-def fig05(cfg, results, out):
-    """Draw figure 5: communities and the links between them."""
-    path = ROOT / cfg["paths"]["processed"] / "backbones_pooled.npz"
-    if not path.exists():
-        return
-    weights = np.load(path)["bicm"]
-    table = pl.read_csv(results / "communities.csv").sort("sub_id")
-    labels = table["community_r1.0"].to_numpy()
-    k = int(labels.max()) + 1
-    title = f"Users overlap most within {k} communities and less across them"
-    source = (
-        "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
-        "1.0.\nEach community is named by its three largest subreddits "
-        "(most users)."
-    )
-    users = np.load(ROOT / cfg["paths"]["processed"] / "network_pooled.npz")[
-        "sub_degree"
-    ]
-    fig = metagraph_figure(
-        weights,
-        labels,
-        table["subreddit"].to_list(),
-        title,
-        source,
-        users=users[table["sub_id"].to_numpy()],
-    )
-    alt = (
-        f"Network of {k} community nodes on a circle, sized by number of "
-        "subreddits; line width shows the share of cross-community pairs "
-        "kept in the backbone."
-    )
-    viz.save(fig, "fig03_communities", out, alt=alt)
 
 
 def fig06(cfg, results, out):
@@ -216,37 +240,35 @@ def fig06(cfg, results, out):
 
 
 def fig07(cfg, results, out):
-    """Draw figure 7: recommender accuracy and discovery in June."""
+    """Draw figure 7: recommender accuracy and reach in June."""
     path = results / "recommender_test.csv"
     if not path.exists():
         return
     table = pl.read_csv(path)
-    lead = table.filter(pl.col("model").str.ends_with("_gateway_mmr"))[
-        "model"
-    ][0].removesuffix("_gateway_mmr")
-    best = table.filter(~pl.col("model").str.ends_with("_gateway_mmr")).sort(
-        "ndcg", descending=True
+    pairs = pl.read_csv(results / "recommender_pairs.csv")
+    gains = pairs.filter(pl.col("family") == "vs_popularity").sort(
+        "difference", descending=True
     )
-    pop = table.filter(pl.col("model") == "popularity").row(0, named=True)
-    top, second = best.row(0, named=True), best.row(1, named=True)
+    top, second = gains.row(0, named=True), gains.row(1, named=True)
     # The two leaders were not tested against each other, so a gap
     # under 0.005 names both.
-    lead_names = REC_NAMES[top["model"]]
-    if top["ndcg"] - second["ndcg"] < 0.005:
-        lead_names += f" and {REC_NAMES[second['model']]}"
+    names = REC_NAMES[top["a"]]
+    if top["difference"] - second["difference"] < 0.005:
+        names += f" and {REC_NAMES[second['a']]}"
     title = (
-        f"{lead_names} rank June joins best "
-        f"(NDCG@10 {second['ndcg']:.3f} to {top['ndcg']:.3f}, against "
-        f"{pop['ndcg']:.3f} for popularity)"
+        f"{names} rank June joins best, about "
+        f"{second['difference']:.2f} NDCG@10 above popularity"
     )
     source = (
-        f"Reddit, 500 subreddits. Trained on Jan-May 2024, "
-        f"{top['users']:,} sampled users with a June join."
+        f"Reddit, 500 subreddits. Trained on Jan-May 2024; "
+        f"{table['users'][0]:,} sampled users with a June join. Re-ranking "
+        "is in Figure 8."
     )
-    fig = recommender_figure(table, lead, title, source)
-    alt = "Two bar panels by model: " + "; ".join(
-        f"{r['model']} NDCG {r['ndcg']:.3f}, outside {r['outside_share']:.0%}"
-        for r in table.iter_rows(named=True)
+    fig = recommender_figure(table, pairs, title, source)
+    alt = "NDCG@10 gain over popularity: " + "; ".join(
+        f"{r['a']} {r['difference']:+.3f} ({r['ci_low']:.3f} to "
+        f"{r['ci_high']:.3f})"
+        for r in gains.iter_rows(named=True)
     )
     viz.save(fig, "fig07_recommenders", out, alt=alt)
 
