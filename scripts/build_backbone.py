@@ -7,8 +7,9 @@ pair's observed and expected shared users, log p-value, BH decision
 and log-lift. Three tables go to ``results/``:
 
 - ``backbone_summary.csv``: fit error, kept edges, density and lift;
-- ``bicm_exact_check.csv``: approximate against exact p-values for the
-  200 pooled pairs nearest the BH cut-off;
+- ``bicm_exact_check.csv``: approximate against near-exact p-values
+  (each binomial truncated at 14 standard deviations) for the 200
+  pooled pairs nearest the BH cut-off;
 - ``bicm_nemtropy_check.csv``: agreement with NEMtropy on a random
   subsample of 50,000 users.
 """

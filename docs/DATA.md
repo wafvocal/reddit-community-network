@@ -46,6 +46,10 @@ python scripts/rebuild_month.py --month 2024-05 --raw-dir RAW --kind comments
 The rebuilt file has 42,244,296 rows from 4,439,510 users, in line with
 the other months, and is checked by row count. May submissions already
 matched the dump exactly (2,228,751 rows).
+The rebuild drops rows whose author is `[deleted]` or AutoModerator,
+as v0 did. In the May dump that filter removes 2,676,343 of 44,920,639
+comments (6.0%) and 27,399 of 2,256,150 submissions (1.2%). Add
+`--dry-run` to print these counts without writing files.
 
 What route A can and cannot support:
 

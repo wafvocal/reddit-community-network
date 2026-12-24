@@ -47,6 +47,11 @@ def main():
         action="append",
         help="limit to one kind; default both",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report the filter counts without writing route-A files",
+    )
     args = parser.parse_args()
 
     subreddits = set(pl.read_csv(UNIVERSE)["subreddit"].to_list())
@@ -60,6 +65,7 @@ def main():
                 f"{kind}: {report.lines} lines, {report.kept} kept, "
                 f"{report.bad_json} unparsable"
             )
+        rows_in = pl.scan_parquet(full).select(pl.len()).collect().item()
         rows = (
             pl.scan_parquet(full)
             .filter(~pl.col("author").is_in(EXCLUDED))
@@ -70,6 +76,12 @@ def main():
             )
             .collect()
         )
+        print(
+            f"{kind}: author filter kept {len(rows):,} of {rows_in:,} rows "
+            f"({rows_in - len(rows):,} by {', '.join(EXCLUDED)})"
+        )
+        if args.dry_run:
+            continue
         target = ROUTE_A / f"{kind}_{args.month}.parquet"
         if target.exists():
             old = target.with_suffix(".v0-truncated.parquet")

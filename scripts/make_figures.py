@@ -39,7 +39,8 @@ def fig01(cfg, results, out):
     source = (
         f"Reddit comments and posts, Jan-Jun 2024, "
         f"{tails['users']:,} users after bot removal. "
-        "Tail fit: discrete power law above x_min; lognormal fits better."
+        "Tail fit: discrete power law above x_min. A lognormal and a "
+        "truncated power law both fit better (likelihood-ratio p < 1e-30)."
     )
     fig = activity_figure(ccdf, np.asarray(actions), tails, title, source)
     alt = (
