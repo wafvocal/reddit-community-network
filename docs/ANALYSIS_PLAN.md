@@ -160,3 +160,16 @@ uses the rebuilt file. May submissions matched the dump exactly.
   reported as a separate family of five pairs with its own Holm
   correction; the planned family of ten pairs and its decision rule are
   unchanged. The user sample now uses its own random stream.
+- **24 December 2026.** After the first run of RQ3, an activity null
+  was added to the gateway test. Under the registered size null, 34% to
+  38% of all subreddit pairs passed in every origin month and carried
+  92% of all moves, because that null ignores that active users join
+  more subreddits. The activity null spreads each user's own joins over
+  subreddits by their share of all joins. Both nulls are reported. The
+  join model uses the activity null for its gateway feature.
+- **24 December 2026.** Before any RQ6 result, the join model was
+  limited to every join plus 20 non-joins sampled uniformly per user,
+  instead of all candidates (about 98 million pairs per origin). Uniform
+  sampling of non-joins leaves the AUC unbiased; average precision
+  depends on the sampling rate and is reported for comparison between
+  models only. The AUC bootstrap uses 200 draws over users.
