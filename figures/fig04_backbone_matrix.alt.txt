@@ -1,0 +1,1 @@
+Matrix of 500 by 500 subreddits ordered into 7 communities; darker cells show higher log-lift, blank cells are pairs outside the backbone.

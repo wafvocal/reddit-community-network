@@ -184,8 +184,27 @@ def role_figure(table, labels, title, source, gateway_column):
     top = np.argsort(-g)[:labels]
     ax.scatter(p, z, s=size, color=viz.CONTEXT, alpha=0.7, lw=0, zorder=2)
     ax.scatter(p[top], z[top], s=size[top], color=viz.ACCENT, lw=0, zorder=3)
-    for k in top:
-        viz.label_end(ax, p[k], z[k], table["subreddit"][int(k)])
+    # Labels in a column right of the points, spaced so none overlap,
+    # each joined to its point by a thin leader line.
+    x_text = p.max() + 0.04
+    order = top[np.argsort(-z[top])]
+    gap = 0.07 * (z.max() - z.min())
+    y_text = []
+    for k in order:
+        y = z[k] if not y_text else min(z[k], y_text[-1] - gap)
+        y_text.append(y)
+    for k, y in zip(order, y_text, strict=True):
+        ax.annotate(
+            table["subreddit"][int(k)],
+            (p[k], z[k]),
+            xytext=(x_text, y),
+            textcoords="data",
+            va="center",
+            fontsize=8,
+            color=viz.INK,
+            arrowprops={"arrowstyle": "-", "color": viz.MUTED, "lw": 0.5},
+        )
+    ax.set_xlim(right=x_text + 0.17)
     # Guimera and Amaral (2005) role boundaries.
     ax.axvline(0.62, color=viz.MUTED, lw=0.6, ls=":")
     ax.axhline(2.5, color=viz.MUTED, lw=0.6, ls=":")

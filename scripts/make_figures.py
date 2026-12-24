@@ -106,10 +106,10 @@ def fig03(cfg, results, out):
         f"(Spearman {rho['spearman_rho']:.2f})"
     )
     source = (
-        f"BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution 1.0. "
-        f"Gateways: activity null, any of four origin months. 95% CI "
-        f"{rho['ci_low']:.2f} to {rho['ci_high']:.2f} over subreddits. "
-        "Dotted lines: role boundaries of Guimera and Amaral (2005)."
+        f"BiCM backbone, Jan-Jun 2024; Leiden at resolution 1.0. Gateways: "
+        f"activity null. 95% CI {rho['ci_low']:.2f} to "
+        f"{rho['ci_high']:.2f}.\nDotted lines: role boundaries of "
+        "Guimera and Amaral (2005)."
     )
     fig = role_figure(table, 8, title, source, column)
     alt = (
