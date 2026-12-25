@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 title: >-
-  Reddit Community Network: a validated backbone and community study
-  of Reddit, January to June 2024
+  Predictive validity of network backbones and gateway subreddits in
+  Reddit's co-membership network, January to June 2024
 type: software
 authors:
   - family-names: Vocal
