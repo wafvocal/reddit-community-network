@@ -203,10 +203,7 @@ def front(n):
     return [
         md(
             """
-# Shared users and next-month joins in 500 Reddit communities
-
-**A test of network backbones, gateway subreddits and gateway-aware
-recommendation, January to June 2024**
+# Predictive validity of network backbones and gateway subreddits in Reddit's co-membership network, January to June 2024
 
 Technical report, version 1. Every number in this report is read from
 a file in `results/` when the notebook is built
