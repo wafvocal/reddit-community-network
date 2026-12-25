@@ -53,6 +53,11 @@ take the raw archives down.
 
 ## Methods
 
+![Figure 1](figures/fig01_pipeline.png)
+
+**Figure 1.** Study pipeline, from the monthly archives to the analyses
+that answer each research question.
+
 | Step | Method | Main settings |
 |---|---|---|
 | Network | Two subreddits are linked by the users active in both in a month | 500 subreddits, 124,750 pairs |
@@ -82,9 +87,9 @@ index of 0.62 to 0.66. Two random halves of one month match more
 closely, at 0.72 to 0.90. The pooled map is therefore best read as an
 average over the six months.
 
-![Figure 3](figures/fig03_communities.png)
+![Figure 4](figures/fig04_communities.png)
 
-**Figure 3.** Communities of the pooled BiCM backbone, January to June
+**Figure 4.** Communities of the pooled BiCM backbone, January to June
 2024.
 
 ### Which backbone predicts joins (RQ2)
@@ -99,9 +104,9 @@ holds for AUC; on NDCG@10, which rewards placing joined subreddits near
 the top of a list, the disparity filter ranks first (0.168 against
 0.160).
 
-![Figure 4](figures/fig04_backbone_test.png)
+![Figure 5](figures/fig05_backbone_test.png)
 
-**Figure 4.** Prediction of next-month joins by network method, origin
+**Figure 5.** Prediction of next-month joins by network method, origin
 months February to May 2024.
 
 ### Gateways and bridges (RQ3, RQ4)
@@ -113,7 +118,7 @@ subreddits each user joins and keeps 13% to 14% of pairs. Under both
 nulls, subreddits whose links spread across communities send users into
 more other communities (Spearman 0.37 and 0.34). The strongest gateways
 are broad subreddits such as r/askreddit, r/nostupidquestions and
-r/movies ([Figure 5](figures/fig05_roles_gateways.png)).
+r/movies ([Figure 6](figures/fig06_roles_gateways.png)).
 
 ### What drives a join (RQ6)
 
@@ -126,9 +131,9 @@ consistent with validated overlap predicting poorly alone because it
 removes size, and adding information once size enters as a separate
 feature.
 
-![Figure 6](figures/fig06_join_model.png)
+![Figure 7](figures/fig07_join_model.png)
 
-**Figure 6.** Features of the join model, origin May 2024 with joins in
+**Figure 7.** Features of the join model, origin May 2024 with joins in
 June.
 
 ### Recommendation and discovery (RQ5)
@@ -144,9 +149,9 @@ reaching outside the home community and finding the joins made there
 are separate measures. RP3beta already reaches 0.251 on those joins
 without re-ranking, and it was not itself re-ranked.
 
-![Figure 8](figures/fig08_rerank_tradeoff.png)
+![Figure 9](figures/fig09_rerank_tradeoff.png)
 
-**Figure 8.** Re-ranking of EASE at weights from 0 to 0.5, on May
+**Figure 9.** Re-ranking of EASE at weights from 0 to 0.5, on May
 (tuning) and June (test).
 
 ### Sensitivity
@@ -175,10 +180,10 @@ computed on the other backbones agree only weakly with BiCM's
 BiCM alone.
 
 The remaining figures show activity per user
-([Figure 1](figures/fig01_activity.png)), the backbone matrix
-([Figure 2](figures/fig02_backbone_matrix.png)), roles and gateways
-([Figure 5](figures/fig05_roles_gateways.png)) and the recommenders'
-gains ([Figure 7](figures/fig07_recommenders.png)). Interactive
+([Figure 2](figures/fig02_activity.png)), the backbone matrix
+([Figure 3](figures/fig03_backbone_matrix.png)), roles and gateways
+([Figure 6](figures/fig06_roles_gateways.png)) and the recommenders'
+gains ([Figure 8](figures/fig08_recommenders.png)). Interactive
 versions of the backbone test, the role plane and the gateway flows
 are in [`docs/interactive/`](docs/interactive/); they open in a browser
 after download and load Plotly from the internet.

@@ -28,7 +28,7 @@ REC = {
 
 def numbers(results):
     """Return every number the prose quotes, read from ``results``."""
-    r = {}
+    num = {}
 
     def csv(name):
         return pl.read_csv(results / f"{name}.csv")
@@ -36,48 +36,61 @@ def numbers(results):
     months = csv("month_counts")
     comments = months.filter(pl.col("kind") == "comments")
     posts = months.filter(pl.col("kind") == "submissions")
-    r["comment_rows"] = f"{comments['rows'].sum():,}"
-    r["post_rows"] = f"{posts['rows'].sum():,}"
+    num["comment_rows"] = f"{comments['rows'].sum():,}"
+    num["post_rows"] = f"{posts['rows'].sum():,}"
     flow = csv("flow")
     before, after = flow.row(0, named=True), flow.row(1, named=True)
-    r["users_before"] = f"{before['users']:,}"
-    r["users"] = f"{after['users']:,}"
-    r["actions"] = f"{after['actions']:,}"
-    r["actions_m"] = f"{after['actions'] / 1e6:.0f} million"
-    r["users_m"] = f"{after['users'] / 1e6:.1f} million"
-    r["bot_users"] = f"{before['users'] - after['users']:,}"
-    r["bot_action_share"] = (
+    num["users_before"] = f"{before['users']:,}"
+    num["users"] = f"{after['users']:,}"
+    num["actions"] = f"{after['actions']:,}"
+    num["actions_m"] = f"{after['actions'] / 1e6:.0f} million"
+    num["users_m"] = f"{after['users'] / 1e6:.1f} million"
+    num["bot_users"] = f"{before['users'] - after['users']:,}"
+    num["bot_rows"] = (
+        f"{before['user_subreddit_month_rows'] - after['user_subreddit_month_rows']:,}"
+    )
+    num["bot_row_share"] = (
+        f"{1 - after['user_subreddit_month_rows'] / before['user_subreddit_month_rows']:.2%}"
+    )
+    num["bot_user_share"] = f"{1 - after['users'] / before['users']:.3%}"
+    num["rows_before"] = f"{before['user_subreddit_month_rows']:,}"
+    num["rows_after"] = f"{after['user_subreddit_month_rows']:,}"
+    sizes = csv("null_counts").filter(
+        ~pl.col("file").str.contains("truncated")
+    )
+    num["raw_gb"] = f"{sizes['bytes'].sum() / 1e9:.1f} GB"
+    num["bot_action_share"] = (
         f"{(before['actions'] - after['actions']) / before['actions']:.2%}"
     )
     tails = csv("tails").row(0, named=True)
-    r["gini"] = f"{tails['gini']:.3f}"
-    r["gini_ci"] = f"{tails['gini_low']:.3f} to {tails['gini_high']:.3f}"
-    r["top1"] = f"{tails['top_1pct_share']:.0%}"
-    r["top10"] = f"{tails['top_10pct_share']:.0%}"
-    r["median_actions"] = f"{tails['median_actions']:.0f}"
-    r["xmin"] = f"{tails['xmin']:.0f}"
-    r["alpha"] = f"{tails['alpha']:.2f}"
+    num["gini"] = f"{tails['gini']:.3f}"
+    num["gini_ci"] = f"{tails['gini_low']:.3f} to {tails['gini_high']:.3f}"
+    num["top1"] = f"{tails['top_1pct_share']:.0%}"
+    num["top10"] = f"{tails['top_10pct_share']:.0%}"
+    num["median_actions"] = f"{tails['median_actions']:.0f}"
+    num["xmin"] = f"{tails['xmin']:.0f}"
+    num["alpha"] = f"{tails['alpha']:.2f}"
 
     bb = csv("backbone_summary").row(0, named=True)
-    r["kept"] = f"{bb['kept_edges']:,}"
-    r["pairs"] = f"{bb['pairs']:,}"
-    r["density"] = f"{bb['density']:.1%}"
+    num["kept"] = f"{bb['kept_edges']:,}"
+    num["pairs"] = f"{bb['pairs']:,}"
+    num["density"] = f"{bb['density']:.1%}"
     com = csv("community_summary").filter(pl.col("resolution") == 1.0)
     com = com.row(0, named=True)
-    r["k"] = str(com["communities"])
-    r["modularity"] = f"{com['modularity']:.3f}"
-    r["z_shuffled"] = f"{com['z_vs_shuffled']:.0f}"
-    r["z_rewired"] = f"{com['z_vs_rewired']:.0f}"
-    r["seed_ari"] = f"{com['seed_ari_mean']:.2f}"
+    num["k"] = str(com["communities"])
+    num["modularity"] = f"{com['modularity']:.3f}"
+    num["z_shuffled"] = f"{com['z_vs_shuffled']:.0f}"
+    num["z_rewired"] = f"{com['z_vs_rewired']:.0f}"
+    num["seed_ari"] = f"{com['seed_ari_mean']:.2f}"
     st = csv("community_stability")
-    r["ari_month"] = (
+    num["ari_month"] = (
         f"{st['ari_with_pooled'].min():.2f} to "
         f"{st['ari_with_pooled'].max():.2f}"
     )
-    r["split_range"] = (
+    num["split_range"] = (
         f"{st['split_half_min'].min():.2f} to {st['split_half_max'].max():.2f}"
     )
-    r["month_k"] = f"{st['communities'].min()} to {st['communities'].max()}"
+    num["month_k"] = f"{st['communities'].min()} to {st['communities'].max()}"
 
     bt = (
         csv("backbone_test")
@@ -85,86 +98,86 @@ def numbers(results):
         .agg(pl.col("auc").mean(), pl.col("ndcg_at_10").mean())
     )
     for row in bt.iter_rows(named=True):
-        r[f"auc_{row['method']}"] = f"{row['auc']:.3f}"
-        r[f"ndcg_{row['method']}"] = f"{row['ndcg_at_10']:.3f}"
+        num[f"auc_{row['method']}"] = f"{row['auc']:.3f}"
+        num[f"ndcg_{row['method']}"] = f"{row['ndcg_at_10']:.3f}"
 
     gw = csv("gateway_summary")
     for null in ("size", "activity"):
-        g = gw.filter(pl.col("null") == null)
-        moved = g["movers_on_gateways"] / g["all_moves"]
-        r[f"gw_{null}"] = (
-            f"{g['share_of_pairs'].min():.0%} to "
-            f"{g['share_of_pairs'].max():.0%}"
+        group = gw.filter(pl.col("null") == null)
+        moved = group["movers_on_gateways"] / group["all_moves"]
+        num[f"gw_{null}"] = (
+            f"{group['share_of_pairs'].min():.0%} to "
+            f"{group['share_of_pairs'].max():.0%}"
         )
-        r[f"gw_{null}_moves"] = f"{moved.min():.0%} to {moved.max():.0%}"
+        num[f"gw_{null}_moves"] = f"{moved.min():.0%} to {moved.max():.0%}"
     rg = csv("roles_gateways")
     for row in rg.iter_rows(named=True):
-        r[f"rho_{row['null']}_p"] = (
+        num[f"rho_{row['null']}_p"] = (
             f"{row['spearman_rho']:.3f} (95% CI {row['ci_low']:.2f} to "
             f"{row['ci_high']:.2f})"
         )
-        r[f"rho_{row['null']}"] = (
+        num[f"rho_{row['null']}"] = (
             f"{row['spearman_rho']:.3f}, 95% CI {row['ci_low']:.2f} to "
             f"{row['ci_high']:.2f}"
         )
 
     jm = {row["model"]: row for row in csv("join_model").iter_rows(named=True)}
-    r["jm_full"] = f"{jm['lightgbm_full']['auc']:.3f}"
-    r["jm_ablated"] = f"{jm['lightgbm_ablated']['auc']:.3f}"
-    r["jm_logistic"] = f"{jm['logistic_full']['auc']:.3f}"
-    r["jm_users"] = f"{jm['lightgbm_full']['test_users']:,}"
+    num["jm_full"] = f"{jm['lightgbm_full']['auc']:.3f}"
+    num["jm_ablated"] = f"{jm['lightgbm_ablated']['auc']:.3f}"
+    num["jm_logistic"] = f"{jm['logistic_full']['auc']:.3f}"
+    num["jm_users"] = f"{jm['lightgbm_full']['test_users']:,}"
     ab = csv("join_model_ablation").row(0, named=True)
-    r["jm_diff"] = (
+    num["jm_diff"] = (
         f"{ab['auc_difference']:.3f} (95% CI {ab['ci_low']:.3f} to "
         f"{ab['ci_high']:.3f})"
     )
     shap = csv("join_model_shap")
     groups = shap.group_by("group").agg(pl.col("share").sum())
     for row in groups.iter_rows(named=True):
-        r[f"shap_{row['group']}"] = f"{row['share']:.0%}"
+        num[f"shap_{row['group']}"] = f"{row['share']:.0%}"
     for row in shap.iter_rows(named=True):
-        r[f"shap_{row['feature']}"] = f"{row['share']:.0%}"
+        num[f"shap_{row['feature']}"] = f"{row['share']:.0%}"
 
     for variant in ("april", "users_100k"):
-        v = {
+        by_model = {
             row["model"]: row
             for row in csv(f"join_model_{variant}").iter_rows(named=True)
         }
-        r[f"jm_{variant}"] = (
-            f"{v['lightgbm_full']['auc']:.3f} against "
-            f"{v['lightgbm_ablated']['auc']:.3f}"
+        num[f"jm_{variant}"] = (
+            f"{by_model['lightgbm_full']['auc']:.3f} against "
+            f"{by_model['lightgbm_ablated']['auc']:.3f}"
         )
 
     test = csv("recommender_test")
     rows = {row["model"]: row for row in test.iter_rows(named=True)}
     lead = next(m for m in rows if m.endswith("_gateway_mmr"))
     base = lead.removesuffix("_gateway_mmr")
-    r["rec_lead"] = REC[base]
-    r["rec_users"] = f"{rows['popularity']['users']:,}"
+    num["rec_lead"] = REC[base]
+    num["rec_users"] = f"{rows['popularity']['users']:,}"
     for m, row in rows.items():
-        r[f"rec_{m}_ndcg"] = f"{row['ndcg']:.3f}"
-        r[f"rec_{m}_recall"] = f"{row['recall']:.3f}"
-        r[f"rec_{m}_out"] = f"{row['outside_share']:.0%}"
-        r[f"rec_{m}_outrec"] = f"{row['outside_recall']:.3f}"
-    r["rec_rr_ndcg"] = r[f"rec_{lead}_ndcg"]
-    r["rec_rr_out"] = r[f"rec_{lead}_out"]
-    r["rec_rr_outrec"] = r[f"rec_{lead}_outrec"]
-    r["rec_base_ndcg"] = r[f"rec_{base}_ndcg"]
-    r["rec_base_out"] = r[f"rec_{base}_out"]
-    r["rec_base_outrec"] = r[f"rec_{base}_outrec"]
+        num[f"rec_{m}_ndcg"] = f"{row['ndcg']:.3f}"
+        num[f"rec_{m}_recall"] = f"{row['recall']:.3f}"
+        num[f"rec_{m}_out"] = f"{row['outside_share']:.0%}"
+        num[f"rec_{m}_outrec"] = f"{row['outside_recall']:.3f}"
+    num["rec_rr_ndcg"] = num[f"rec_{lead}_ndcg"]
+    num["rec_rr_out"] = num[f"rec_{lead}_out"]
+    num["rec_rr_outrec"] = num[f"rec_{lead}_outrec"]
+    num["rec_base_ndcg"] = num[f"rec_{base}_ndcg"]
+    num["rec_base_out"] = num[f"rec_{base}_out"]
+    num["rec_base_outrec"] = num[f"rec_{base}_outrec"]
     curve = csv("recommender_lambda")
-    r["rec_lambda"] = f"{curve.filter(pl.col('chosen'))['lambda'][0]:.1f}"
+    num["rec_lambda"] = f"{curve.filter(pl.col('chosen'))['lambda'][0]:.1f}"
     may = curve.filter(pl.col("chosen") & (pl.col("stage") == "May"))
-    r["rec_may_rr_ndcg"] = f"{may['ndcg'][0]:.3f}"
+    num["rec_may_rr_ndcg"] = f"{may['ndcg'][0]:.3f}"
     pairs = csv("recommender_pairs")
     for row in pairs.iter_rows(named=True):
         key = f"{row['family']}_{row['a']}_{row['metric']}"
-        r[key] = (
+        num[key] = (
             f"{row['difference']:+.4f} (95% CI {row['ci_low']:+.4f} to "
             f"{row['ci_high']:+.4f}; Holm-adjusted p = {row['p_holm']:.3f})"
         )
-    r["rec_lead_key"] = lead
-    return r
+    num["rec_lead_key"] = lead
+    return num
 
 
 def md(text, n):
@@ -264,15 +277,21 @@ These choices change the resulting map (Coscia & Rossi, 2019). Coscia
 and Neffke (2017) judged one backbone by what it predicts, but the
 literature search for this study found no comparison of several
 backbones on a common predictive task (`docs/audit/novelty_value.md`).
-This report therefore asks which version of Reddit's shared-user
-network best predicts the communities users join next, and which
-communities users pass through on the way.
+The problem this report addresses can therefore be stated as one
+question: which version of Reddit's shared-user network best predicts
+the subreddits users join next, and through which subreddits do users
+move when they join new ones?
 
-A predictive test gives network researchers a way to choose between
-backbones that rests on predictive evidence. For community
-managers and platform designers, gateway subreddits show where
-newcomers come from, and a recommender that uses them can help users
-find communities beyond the ones they already know.
+The answer matters to network researchers, who must choose among
+backbone methods that draw different maps from the same data (Coscia &
+Rossi, 2019), and a test against held-out behaviour lets them make that
+choice on predictive evidence. It matters equally to community managers
+and platform designers, who need to know where newcomers come from, and recommendation
+lists drawn only from a user's familiar communities show little beyond
+what the user already knows. Gateway subreddits mark the routes by
+which users already leave their communities, so they can tell managers
+where newcomers arrive and give recommenders a way to widen their
+lists.
 
 The study addresses six research questions:
 
@@ -292,8 +311,33 @@ The study addresses six research questions:
 
 The analysis plan in `docs/ANALYSIS_PLAN.md` fixed the decision rules
 before any result was computed and dates every later change.
+
+### 1.1 Methodology overview
+
+Figure 1 summarises how the study answers these questions. The monthly archives for 500 subreddits are first cleaned of deleted
+accounts, AutoModerator and bots. They are then turned into a bipartite
+network that records which users were active in which subreddits, for
+each month and pooled over the six months. From this network the study builds
+five backbones, with the BiCM as the main one. The pooled BiCM backbone
+yields the communities and roles of RQ1, and backbones built only on
+earlier months are tested on each month's joins for RQ2. Observed
+movements between subreddits are compared with null models to find
+the gateways of RQ3 and RQ4. The recommenders of RQ5 are tuned on May
+and tested once on June, and the join model of RQ6 combines network,
+role and activity features for users it did not see in training.
+Section 3 describes each step in detail, and Section 4.6 reruns the
+main choices under registered alternatives.
 """,
             n,
+        ),
+        figure(
+            1,
+            "fig01_pipeline",
+            "Study pipeline. Blue boxes are the steps shared by every "
+            "analysis, from the monthly archives to the five backbones; "
+            "orange boxes are the analyses that answer the six research "
+            "questions. Each analysis uses only months before the month it "
+            "predicts.",
         ),
     ]
 
@@ -323,9 +367,12 @@ same filters before any analysis (42,244,296 rows).
 
 ### 2.2 Exploration
 
-The twelve files hold {comment_rows} comment rows and {post_rows}
-submission rows, and each month has 4.4 to 4.6 million commenting
-users (Table 1).
+Each file has one row per author and subreddit in a month, with the
+number of comments or submissions. The twelve files occupy {raw_gb} on
+disk (`du -sch data/raw/route_a`) and hold {comment_rows} comment rows
+and {post_rows} submission rows. Every month covers all 500 subreddits
+in its comments and 499 or 500 in its submissions, and has 4.4 to 4.6
+million commenting users (Table 1).
 
 **Table 1.** Rows, users and subreddits per monthly file
 (`results/month_counts.csv`).
@@ -337,13 +384,19 @@ users (Table 1).
             """
 ### 2.3 Filtering
 
-Two filters remove accounts that are not people (Table 2). The first,
-applied when the extracts were made, drops `[deleted]` authors and
-AutoModerator; in the May archive it removes 6.0% of comments and 1.2%
-of submissions (`docs/DATA.md`). The second removes {bot_users} bot
-accounts identified by a named list, by moderator-team names and by
-names ending in "bot", which together hold {bot_action_share} of all
-actions. A hand check of 50 sampled accounts found every list and
+The study is limited to the 500 subreddits of the earlier version's
+list, so that the results can be compared with it; activity in other
+subreddits is not in the extracts. Within that scope, two filters
+remove accounts that are not people (Table 2). The first, applied when
+the extracts were made, drops `[deleted]` authors and AutoModerator,
+whose actions belong to no identifiable person. Its effect can be
+measured only where the raw archive was kept: in May it removes 6.0%
+of comments and 1.2% of submissions (`docs/DATA.md`). The second
+filter removes {bot_users} bot accounts identified by a named list, by
+moderator-team names and by names ending in "bot". These accounts are
+{bot_user_share} of all users but hold {bot_action_share} of all
+actions, and their removal drops {bot_rows} of {rows_before}
+user-subreddit-month rows ({bot_row_share}), leaving {rows_after}. A hand check of 50 sampled accounts found every list and
 moderator-team account to be a bot, but only 10 of the 35 name-rule
 accounts (`results/bot_precision.csv`). Keeping all name-rule accounts
 changes the backbone by less than 1% (Jaccard 0.995;
@@ -377,8 +430,8 @@ including the truncated May file kept for the record
             """
 ### 2.5 Activity
 
-Activity is concentrated in a small share of users: the most active 1%
-made {top1} of all actions and the most active 10% made {top10}. The
+Activity is concentrated in a small share of users (Figure 2): the
+most active 1% made {top1} of all actions and the most active 10% made {top10}. The
 median user made {median_actions} (Gini {gini}, 95% CI {gini_ci}). A power-law fit above {xmin} actions gives alpha =
 {alpha}, but a lognormal fits the tail better (Clauset et al., 2009).
 Because a few users make most actions, the network counts each user
@@ -394,8 +447,8 @@ aggregate over subreddits or a summary over users.
             n,
         ),
         figure(
-            1,
-            "fig01_activity",
+            2,
+            "fig02_activity",
             "Activity per user, January to June 2024: (a) the share of "
             "users with at least a given number of actions, on log scales, "
             "with the power-law fit; (b) the Lorenz curve, which bows further "
@@ -413,8 +466,9 @@ def methods(n):
 
 ### 3.1 Pipeline
 
-The scripts run in the order of Table 4, and each step reads only files
-written by an earlier one; the README gives the commands.
+Table 4 maps each stage of Figure 1 to the script that runs it and the
+files it writes. The scripts run in this order, each step reads only
+files written by an earlier one, and the README gives the commands.
 
 **Table 4.** Pipeline steps, scripts and outputs.
 
@@ -548,6 +602,13 @@ score 200,000 sampled users per month instead of about four million,
 and the join model samples 20 non-joins per user. At these sizes every
 bootstrap interval over users in the backbone test is narrower than
 0.005 (`results/backbone_test_pairs.csv`).
+
+The study tests the assumptions behind these choices. Halving the join model's sample to 100,000 users per origin leaves its
+AUC within 0.001 of the full sample. Moving the test from origin May to
+origin April leaves the gain from structure in place (Section 4.6). The privacy constraint, which keeps usernames out
+of every output, rules out user-level validation such as reading a
+sample of posts; the bot filter is therefore checked by its effect on
+the backbone instead.
 """,
             n,
         ),
@@ -567,25 +628,28 @@ The BiCM keeps {kept} of the {pairs} subreddit pairs ({density}), and
 Leiden divides this backbone into {k} communities with a modularity of
 {modularity}. That value lies far above both null models, with
 z = {z_shuffled} against shuffled weights and z = {z_rewired} against
-rewired edges. Figure 2 shows the backbone ordered by community, and
-Figure 3 shows how the communities connect to each other.
+rewired edges. Figure 3 shows the backbone ordered by community, and
+Figure 4 shows how the communities connect to each other.
 """,
             n,
         ),
         figure(
-            2,
-            "fig02_backbone_matrix",
-            "The pooled BiCM backbone, January to June 2024, with "
-            "subreddits ordered by community from the largest (C1). Darker "
-            "cells mark a larger excess of shared users over the null "
-            "model; C6 and C7, with three subreddits between them, form the "
-            "thin strips at the end.",
+            3,
+            "fig03_backbone_matrix",
+            "The pooled BiCM backbone, January to June 2024. Each row and "
+            "column is a subreddit, ordered by community from the largest "
+            "(C1); a coloured cell is a pair kept in the backbone, darker "
+            "where shared users exceed the null model's expectation more. "
+            "C6 and C7, with three subreddits between them, form the thin "
+            "strips at the end.",
         ),
         figure(
-            3,
-            "fig03_communities",
-            "The seven communities of the pooled backbone, each named by "
-            "its three subreddits with the most users.",
+            4,
+            "fig04_communities",
+            "The seven communities of the pooled backbone. Each node is a "
+            "community, named by its three subreddits with the most users "
+            "and sized by its number of subreddits; line width is the share "
+            "of pairs between two communities that the backbone keeps.",
         ),
         md(
             """
@@ -612,7 +676,7 @@ ones, against ten split halves of that month
 Cosine similarity reaches the highest mean AUC ({auc_cosine}), followed
 by popularity alone ({auc_popularity}) and the disparity filter
 ({auc_disparity}), while BiCM ({auc_bicm}) and the noise-corrected
-backbone ({auc_noise_corrected}) score below popularity (Figure 4). The
+backbone ({auc_noise_corrected}) score below popularity (Figure 5). The
 control scores {auc_v0_inverted}, below chance, as a reversed filter
 should, and all ten planned comparisons pass the Holm correction in all
 four months (Table 6).
@@ -620,11 +684,12 @@ four months (Table 6).
             n,
         ),
         figure(
-            4,
-            "fig04_backbone_test",
-            "Next-month join prediction by network method for origin "
-            "months February to May 2024, with 200,000 sampled users per "
-            "month.",
+            5,
+            "fig05_backbone_test",
+            "Next-month join prediction by network method. Each dot is the "
+            "AUC of one origin month from February to May 2024, computed on "
+            "200,000 sampled users; the number is the mean over the four "
+            "months, and 0.5 is chance.",
         ),
         md(
             """
@@ -656,17 +721,19 @@ exploratory, keeps {gw_activity} of pairs, which carry
             n,
         ),
         figure(
-            5,
-            "fig05_roles_gateways",
+            6,
+            "fig06_roles_gateways",
             "Bridging role and gateway strength of the 500 subreddits. The "
-            "participation coefficient is 0 when all of a subreddit's "
-            "links stay in one community, and point size counts its gateway "
-            "edges into other communities.",
+            "participation coefficient (horizontal) is 0 when all of a "
+            "subreddit's links stay in one community, the within-community "
+            "z-score (vertical) measures its centrality inside its own "
+            "community, and point size counts its gateway edges into other "
+            "communities under the activity null.",
         ),
         md(
             """
 Under both nulls, subreddits that bridge communities send users into
-more other communities (Figure 5). The Spearman correlation between participation and gateway score is
+more other communities (Figure 6). The Spearman correlation between participation and gateway score is
 {rho_size_p} under the size null and {rho_activity_p} under the
 activity null. The strongest gateways are broad subreddits such as r/askreddit,
 r/nostupidquestions and r/movies (`results/gateways_top.csv`).
@@ -683,8 +750,8 @@ run.
             n,
         ),
         figure(
-            6,
-            "fig06_join_model",
+            7,
+            "fig07_join_model",
             "Share of the join model's mean absolute SHAP value by "
             "feature, coloured by group: activity (gray), structure (blue) "
             "and roles (orange), for the LightGBM model tested on origin "
@@ -693,7 +760,7 @@ run.
         md(
             """
 The candidate's size carries {shap_candidate_size} of the model's SHAP
-value, the largest single share (Figure 6). Network structure carries
+value, the largest single share (Figure 7). Network structure carries
 {shap_structure} in total, led by validated overlap with the user's
 subreddits ({shap_bicm_log_lift}) and gateway edges
 ({shap_gateway_edges}). Read with Section 4.2, this is
@@ -754,7 +821,7 @@ def rq5(n):
 ### 4.5 Recommendation and discovery (RQ5)
 
 All three learned recommenders rank June joins above popularity
-(Figure 7): EASE reaches an NDCG@10 of {rec_ease_ndcg} and RP3beta
+(Figure 8): EASE reaches an NDCG@10 of {rec_ease_ndcg} and RP3beta
 {rec_rp3beta_ndcg}, against {rec_popularity_ndcg} for popularity and
 {rec_item_knn_ndcg} for item kNN. The gain of EASE over popularity is
 {vs_popularity_ease_ndcg}, and every comparison with popularity passes
@@ -764,8 +831,8 @@ each other, and their scores differ by 0.001.
             n,
         ),
         figure(
-            7,
-            "fig07_recommenders",
+            8,
+            "fig08_recommenders",
             "June 2024 joins: (a) each recommender's NDCG@10 gain over "
             "popularity with its 95% interval; (b) the share of each "
             "user's top 10 outside their home community. 200,000 sampled "
@@ -787,17 +854,19 @@ The re-ranking rule chose lambda = {rec_lambda} on May (Table 8). On June this w
 home community from {rec_base_out} to {rec_rr_out}. Recall of the joins
 made there rises from {rec_base_outrec} to {rec_rr_outrec}, a paired
 difference of {rerank_ease_gateway_mmr_outside_recall}. NDCG@10 falls from {rec_base_ndcg} to {rec_rr_ndcg}, a paired
-difference of {rerank_ease_gateway_mmr_ndcg}. The May and June curves lie close together (Figure 8). At the chosen
+difference of {rerank_ease_gateway_mmr_ndcg}. The May and June curves lie close together (Figure 9). At the chosen
 weight, NDCG@10 is {rec_may_rr_ndcg} on May and {rec_rr_ndcg} on June,
 so the weight chosen on May carried over to the test month.
 """,
             n,
         ),
         figure(
-            8,
-            "fig08_rerank_tradeoff",
-            "The re-ranker applied to EASE at weights from 0 to 0.5, on "
-            "May, where the weight was chosen, and on the June test.",
+            9,
+            "fig09_rerank_tradeoff",
+            "NDCG@10 against the share of the top 10 outside the home "
+            "community, for the re-ranker applied to EASE at weights from "
+            "0 to 0.5. Gray: May, where the weight was chosen; green: the "
+            "June test. The circle marks the chosen weight.",
         ),
         md(
             """
@@ -867,9 +936,14 @@ rise in the share outside a user's community.
 
 ## 6. Conclusion
 
-Between January and June 2024, the 500 large subreddits formed {k}
-communities that stand well above null models (z = {z_shuffled} and
-{z_rewired}) but change from month to month. Backbones that keep
+The backbones that keep subreddit size best predict the subreddits
+users join next, which answers the first part of the problem: cosine
+similarity leads on AUC and the disparity filter on NDCG@10. For the
+second part, users move into new subreddits mainly through broad
+subreddits that bridge communities, such as r/askreddit and r/movies. Between January and June
+2024, the 500 large subreddits formed {k} communities that stand well
+above null models (z = {z_shuffled} and {z_rewired}) but change from
+month to month. Backbones that keep
 subreddit size predict where users go next better than the validated
 BiCM backbone, and the validated structure adds to prediction once size
 is modelled separately. Bridging subreddits tend to be gateways, and
@@ -880,35 +954,52 @@ measured cost in accuracy.
 
 ### 7.1 Limitations
 
-- The 500 subreddits come from an undated list of large subreddits, so
-  smaller and newer communities are outside the study.
-- The data have no text and no timestamps within a month, so bots are
-  found by name only and each join is dated to its month.
-- Six months give four test months for the backbone test and one for
-  the recommenders, too few to separate seasonal change from noise.
-- The activity null and the popularity baseline were added after the
-  first results and are reported as exploratory.
-- Bridging roles depend on the backbone used to compute them
-  (Table 10), so the role results describe the BiCM backbone only.
-- EASE and item kNN chose the last setting of their tuning grids and
-  RP3beta the larger alpha, although the six EASE settings differ by
-  less than 0.001.
-- Under the two-action join rule, a subreddit joined with one action
-  stays a candidate and counts as not joined.
-- Each user has a single home community, which only partly describes
-  users active across several communities.
-- Five registered alternatives were not run, as the deviations log of
-  the analysis plan records.
+The study's scope limits how far its results travel. The 500 subreddits come from an undated list of large subreddits, so
+smaller and newer communities, where newcomers may behave differently,
+are outside the study. Reddit users are not a sample of any wider
+population either, so the findings describe these subreddits in this
+period only. The data also lack text and timestamps within a month.
+Bots can therefore be found only by name, which the hand check shows
+to be imprecise for the name rule. Each join is also dated only to its
+month, so a user who joins two subreddits in the same month cannot be
+said to have passed through one on the way to the other.
+
+The six-month span limits the tests themselves, giving four test months
+for the backbone test and only one for the recommenders. That is too
+few to separate seasonal change from noise or to show that the ranking
+of recommenders holds in other months. Two analyses were added after the
+first results, the activity null and the popularity baseline, and
+results that depend on them are reported as exploratory, although the
+activity null is the stricter test and the baseline the harder
+comparison.
+
+Several results hold only under the choices made. Bridging roles
+computed on other backbones agree weakly with those from the BiCM
+(Table 10), so the link between bridges and gateways describes BiCM
+roles. EASE and item kNN chose the last setting of their tuning grids
+and RP3beta the larger alpha, although the six EASE settings differ by
+less than 0.001 in May NDCG@10. The two-action join rule leaves a
+subreddit joined with one action among the candidates as not joined,
+and the single home community describes users active across several
+communities only in part. Five registered alternatives were not run in
+the time available; the deviations log lists them, and no main result
+depends on them.
 
 ### 7.2 Future work
 
-- Test the backbones on more months and on smaller subreddits, with
-  timestamps, to separate seasonal change from structure.
-- Re-rank RP3beta and compare the two re-ranked models directly.
-- Give the join model both cosine and BiCM terms and test whether a
-  combined backbone predicts better than either.
-- Replace the single home community with each user's share of
-  activity per community, so that discovery is measured by degree.
+The most direct extension is a longer and wider sample. More months and
+smaller subreddits, with timestamps from the raw archives, would
+separate seasonal change from structure and date each move between
+subreddits precisely enough to trace paths through gateways. A second
+step is to re-rank RP3beta as well as EASE and compare the two
+re-ranked models directly, which would show whether gateway re-ranking
+helps models that already reach across communities. Third, the join
+model could take both cosine and BiCM terms, testing whether a combined
+backbone predicts better than either alone and settling how much each
+kind of overlap contributes. Finally, replacing the single home
+community with each user's share of activity per community would
+measure discovery by degree, and an online test with real users would
+show whether wider lists change what users join.
 """,
             n,
         ),
