@@ -61,6 +61,12 @@ PATTERN = re.compile(
 # Em dashes anywhere; en dashes except in number ranges (4\u20137).
 DASHES = re.compile(r"\u2014|(?<!\d)\u2013|\u2013(?!\d)")
 INLINE_CODE = re.compile(r"`[^`]*`")
+# A bold or italic label ending in a period, used as a paragraph
+# opener ("**Context.** ..."); the author asked for continuous prose.
+# Figure, table and research-question numbers are the usual exception.
+RUN_IN = re.compile(
+    r"(^|\s)(\*\*|\*)(?!Figure |Table |RQ\d)[A-Z][^*]{0,40}\.\2(\s|$)"
+)
 SKIP = {"REPORT_RUBRIC.md"}
 
 
@@ -116,6 +122,8 @@ def check_file(path: Path) -> list[str]:
             problems.append(f"{rel(path)}:{number}: '{match.group(0)}'")
         if DASHES.search(text):
             problems.append(f"{rel(path)}:{number}: dash")
+        if RUN_IN.search(text):
+            problems.append(f"{rel(path)}:{number}: run-in label")
     return problems
 
 
