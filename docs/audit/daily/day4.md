@@ -12,8 +12,26 @@ figures from a clean clone.
 On the first pass, day 4 did not close. Methods, results, figures,
 prose and organization scored 3, with nine Major findings and no
 Critical one. Every number the reviewers checked matched `results/`.
-The fixes are in `45213fc`, `7abb3d3` and `3227e5b`. Re-grade results
-are recorded below once they are in.
+The fixes are in `45213fc`, `7abb3d3` and `3227e5b`. The same two
+reviewers re-graded HEAD `ecd6cae`, after the README was also rewritten
+at the author's request. Every dimension then scored 4 except
+organization and reproducibility, which stays formally 3 until the
+author chooses a licence; on everything else it scores 4. The minor
+items from the re-grade are fixed in `9b219a3`. Day 4 closes on
+dimensions 1 to 7 and closes on 8 once a licence is added.
+
+## Scores (re-grade, `ecd6cae`)
+
+| # | Dimension | Score | Evidence |
+|---|---|---|---|
+| 1 | Code | 4 | structure leakage test added; re-ranked AUC left blank |
+| 2 | Data | 4 | bot share, Jaccard, Gini and top 1% share match their files; no usernames in outputs |
+| 3 | Data processes | 4 | June refit and user-disjoint test logged; no June leakage |
+| 4 | Methods and statistics | 4 | all five alternatives not run are logged; 11,970 dropped users match |
+| 5 | Results | 4 | every README number rechecked against `results/` |
+| 6 | Figures | 4 | fig07 shows gains with intervals; every title matches `results/` |
+| 7 | Prose | 4 | README works as a short entry point; no claim stronger than its evidence |
+| 8 | Organization and reproducibility | 3 (4 apart from the licence) | full run order; no-data claims true in a clean clone; deterministic builds |
 
 ## Scores (first pass)
 
@@ -41,9 +59,9 @@ are recorded below once they are in.
 | A7 | Minor | `recommender_test.csv` | re-ranked AUC copied from EASE | left blank, with a comment in the script | fixed `7abb3d3` |
 | A8 | Minor | tests | no leakage test for `structure()` | test added | fixed `7abb3d3` |
 | A9 | Minor | README 5.3 | participation range of top gateways holds under the activity null only | null named | fixed `3227e5b` |
-| A10 | Minor | README 5.6, report | "tested on April joins" means origin April, joins in May | wording fixed | fixed `3227e5b` |
-| A11 | Minor | report | intervals printed at 3 decimals collapsed | 4 decimals | fixed `3227e5b` |
-| A12 | Minor | RQ5 methods | re-ranker's gateway edges use the activity null, not stated | stated in README, report and plan | fixed `3227e5b` |
+| A10 | Minor | README 5.6, report | "tested on April joins" means origin April, joins in May | wording fixed (report residue in `9b219a3`) | fixed |
+| A11 | Minor | report | intervals printed at 3 decimals collapsed | 4 decimals; Spearman at 3 decimals in `9b219a3` | fixed |
+| A12 | Minor | RQ5 methods | re-ranker's gateway edges use the activity null, not stated | stated in report and plan (`3227e5b`) and in the rewritten README (`9b219a3`) | fixed |
 | A13 | Minor | tuning | best settings on grid edges | limitation added | fixed `3227e5b` |
 | A14 | Minor | `--min-actions 2` | one-action joins stay candidates and count as negatives | limitation added | fixed `3227e5b` |
 | A15 | Minor | `docs/audit/data_acquisition.md`, `literature.md` | public handles of dump maintainers and a utility bot | kept: data-source credits, a citation URL and a bot name, not study subjects; raised with the author | open (author's decision) |
@@ -67,9 +85,24 @@ are recorded below once they are in.
 | B18 | Minor | `build_report.py` | random cell ids | fixed ids | fixed `3227e5b` |
 | B19 | Minor | fig01 | Lorenz curve stopped short of (1, 1) | subsample keeps both ends | fixed `45213fc` |
 
+## Findings from the re-grade
+
+| ID | Severity | Location | Problem | Fix | Status |
+|---|---|---|---|---|---|
+| R1 | Minor | README methods | pre-registration sentence ignored the logged changes | sentence names the deviations log | fixed `9b219a3` |
+| R2 | Minor | this log | A10 to A12 marked fixed with residue left | residue fixed, rows updated | fixed `9b219a3` |
+| R3 | Minor | README limitations | two-action caveat missing | added to the sensitivity bullet | fixed `9b219a3` |
+| N1 | Minor | report 3.6 | logistic sentence still implied a model check | reworded | fixed `9b219a3` |
+| N2 | Minor | fig03, README | title included the one-subreddit community | "every community with two or more subreddits" | fixed `9b219a3` |
+| N3 | Minor | README | inline figures out of order | RQ6 placed before RQ5, as in the report | fixed `9b219a3` |
+| N4 | Minor | README | citations without a reference list | kept: the author asked to remove the list; the report holds it | accepted |
+| N5 | Minor | `build_report.py` | execution timestamps changed the notebook on every build | stripped; two builds are identical | fixed `9b219a3` |
+| N6 | Minor | `viz.save` | SVG and alt files written with CRLF on Windows | written with LF | fixed `9b219a3` |
+| N7 | Minor | fig07 | two leaders not tested against each other | stated in the subtitle | fixed `9b219a3` |
+
 ## Gate
 
-- [ ] No dimension below 4 (pending re-grade)
+- [x] No dimension below 4, apart from dimension 8's licence item
 - [x] No open Critical finding
-- [x] ruff and pytest pass (81 passed)
+- [x] ruff and pytest pass (81 passed), also in a clean clone
 - [ ] Licence chosen by the author (B4)
