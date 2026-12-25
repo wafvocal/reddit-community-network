@@ -6,8 +6,9 @@
 Reddit users take part in several communities at once, so the users
 that two subreddits share link them into a network. This study builds
 that network for 500 large subreddits from 274 million comments and
-posts by 13.5 million users, January to June 2024. It asks which
-version of the network best predicts where users go next. Five backbones,
+posts by 13.5 million users, January to June 2024, and asks which
+version of the network best predicts where users go next. Five
+backbones,
 filtered versions of the network that keep only the links passing a
 test, are compared by how well they predict the subreddits users join
 in the following month. Movements between subreddits are then tested
@@ -44,9 +45,9 @@ names and names ending in "bot", hold 0.58% of all actions and are
 removed. Keeping the uncertain ones changes the backbone by less than
 1% (Jaccard 0.995).
 
-Activity is concentrated in few users: the most active 1% make 35% of
-all actions while the median user makes 3 (Gini 0.834), and a
-lognormal describes the tail better than a power law. Authors are replaced by
+The most active 1% of users make 35% of all actions while the median
+user makes only 3 (Gini 0.834), and a lognormal describes this
+concentrated activity better than a power law. Authors are replaced by
 salted hashes when the data are loaded, and only subreddit-level
 aggregates are published, in line with Reddit's July 2026 request to
 take the raw archives down.
@@ -70,9 +71,9 @@ that answer each research question.
 | Recommenders (RQ5) | Popularity, item kNN, EASE, RP3beta; gateway-aware MMR re-ranking | tuned on May, tested once on June; gateway edges from the activity null |
 
 Every test uses only months before the one it predicts, and the test
-suite checks this for the backbone test and the recommenders. Every
-change made after the first results is dated in the plan's deviations
-log, and analyses added at that stage are reported as exploratory.
+suite checks this for the backbone test and the recommenders. Changes
+made after the first results are dated in the plan's deviations log,
+and analyses added at that stage are reported as exploratory.
 
 ## Results
 
@@ -94,8 +95,9 @@ average over the six months.
 
 ### Which backbone predicts joins (RQ2)
 
-All ten planned comparisons between the five methods pass the Holm
-correction in each of the four test months. BiCM and the
+The ranking in Figure 5 holds in every test month, and all ten planned
+comparisons between the five methods pass the Holm correction in each
+of them. BiCM and the
 noise-corrected backbone remove the part of the overlap that subreddit
 size explains. Since size is the strongest single predictor of where
 users go, their low scores are consistent with that design. The earlier
@@ -126,10 +128,10 @@ The join model is a LightGBM classifier tested on 188,030 users it did
 not see in training; a logistic regression on the same nine features
 reaches a similar AUC of 0.866. Among the structural features,
 validated overlap with the user's own subreddits carries the most
-weight (21% of the SHAP value), followed by gateway edges (12%). Read with RQ2, this is
-consistent with validated overlap predicting poorly alone because it
-removes size, and adding information once size enters as a separate
-feature.
+weight (21% of the SHAP value), followed by gateway edges (12%). Read
+with RQ2, this is consistent with validated overlap predicting poorly
+alone because it removes size, and adding information once size enters
+as a separate feature.
 
 ![Figure 7](figures/fig07_join_model.png)
 
@@ -142,12 +144,11 @@ EASE (NDCG@10 0.184) and RP3beta (0.182) rank June joins best, ahead of
 item kNN (0.155) and popularity (0.145), and each gain over popularity
 passes the Holm correction. Re-ranking EASE towards gateway subreddits
 also finds more of the joins users make outside their home community,
-raising recall of those joins from 0.233 to 0.250. The comparison with
-popularity qualifies this gain: popularity places 74% of its list
-outside the home community yet finds fewer of those joins (0.232), so
-reaching outside the home community and finding the joins made there
-are separate measures. RP3beta already reaches 0.251 on those joins
-without re-ranking, and it was not itself re-ranked.
+raising recall of those joins from 0.233 to 0.250. Popularity, which
+places 74% of its list outside the home community, finds fewer of those
+joins (0.232), so reaching outside the home community and finding the
+joins made there are separate measures. RP3beta already reaches 0.251 on
+those joins without re-ranking, and it was not itself re-ranked.
 
 ![Figure 9](figures/fig09_rerank_tradeoff.png)
 
@@ -167,9 +168,9 @@ Jaccard similarity of at least 0.81 with the main backbone.
 | False discovery rate 0.01 | 27,110 | 0.96 | 6 | 0.94 |
 | Unweighted edges | 28,152 | 1.00 | 6 | 0.65 |
 
-The remaining checks agree with the main results: Leiden finds 5
-communities at resolution 0.75 and 9 at 1.25, so the number of
-communities depends on that setting. Counting only joins with at least
+Leiden finds 5 communities at resolution 0.75 and 9 at 1.25, so the
+number of communities depends on that setting, while the other checks
+agree with the main results. Counting only joins with at least
 two actions keeps the backbone ranking and moves every AUC by 0.022 or
 less. The exact hypergeometric gateway test passes 34% to 38% of pairs,
 as the Poisson test does, with a Spearman correlation of 0.365. The
@@ -179,7 +180,7 @@ computed on the other backbones agree only weakly with BiCM's
 (Spearman 0.04 to 0.28), which is why the role results are stated for
 BiCM alone.
 
-The remaining figures show activity per user
+Four further figures show activity per user
 ([Figure 2](figures/fig02_activity.png)), the backbone matrix
 ([Figure 3](figures/fig03_backbone_matrix.png)), roles and gateways
 ([Figure 6](figures/fig06_roles_gateways.png)) and the recommenders'
@@ -242,10 +243,11 @@ pytest
 python scripts/download_data.py   # or: --from-folder <local copy>
 ```
 
-Every file must match `data/MANIFEST.csv`. Thresholds and seeds are in
-`config/default.yaml`, and each script's docstring lists its inputs and
-outputs. Without the data, the tests, `make_figures.py` (all figures
-except 2 and 3) and `build_report.py` still run from `results/`.
+Every downloaded file must match `data/MANIFEST.csv`, every threshold
+and seed is in `config/default.yaml`, and each script's docstring lists
+its inputs and outputs. Without the data, the tests, `make_figures.py`
+(all figures except 3 and 4) and `build_report.py` still run from
+`results/`.
 
 <details>
 <summary>Full run order (the long steps take one to three hours each)</summary>
