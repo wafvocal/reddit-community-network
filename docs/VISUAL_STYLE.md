@@ -10,21 +10,22 @@ for network figures. Research notes and sources are in
 
 ## Seven rules
 
-1. **The title states the takeaway.** "Users stay inside topical
-   blocks", not "Co-membership heatmap".
-2. **The subtitle says what was measured**: metric, data, period,
-   interval.
-3. **Gray for context, one accent for the point.** If everything is
-   coloured, nothing stands out.
-4. **Show uncertainty.** Model comparisons are dot-and-interval plots
-   (95% bootstrap CI), never bars. Bars start at zero.
-5. **Label directly.** A legend only for two or more series that cannot
-   be labelled at their ends; at most 3-4 annotations a figure.
-6. **Every figure has a source line**: data, size, seed. Figures from
-   simulated data say so in that line.
-7. **No hairballs.** Dense networks are shown as a community-ordered
-   matrix or a community meta-graph; a full node-link map is an overview
-   only, with faint edges and the top 15 nodes labelled.
+1. The title states the takeaway, such as "Users stay inside topical
+   blocks" in place of a label such as "Co-membership heatmap".
+2. The subtitle says what was measured and how to read the chart: the
+   metric, data, period and interval.
+3. Context is drawn in gray, and one accent colour marks the point the
+   title makes.
+4. Model comparisons show uncertainty as dot-and-interval plots with
+   95% bootstrap intervals; bars are kept for shares and start at zero.
+5. Series are labelled directly, with a legend only when two or more
+   series cannot be labelled at their ends, and a figure carries at
+   most three or four annotations.
+6. Every figure has a source line giving the data, size and seed, and
+   figures from simulated data say so in that line.
+7. Dense networks are shown as a community-ordered matrix or a
+   community meta-graph; a full node-link map serves only as an
+   overview, with faint edges and the top 15 nodes labelled.
 
 These follow the FT *Visual Vocabulary*, *Storytelling with Data*,
 Datawrapper's guidance on text and colour, the Royal Statistical

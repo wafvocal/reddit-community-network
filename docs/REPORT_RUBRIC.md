@@ -43,20 +43,20 @@ lowest level that all of its parts satisfy. The daily audits in
 
 ## Components changed or dropped
 
-- **Integration of learnings.** The rubric asks for lessons from the
-  course lectures. This project is not tied to one course, so the
-  component is read as "uses methods from the literature and goes beyond
-  them". The report cites the source of each method.
-- **Big data lessons.** These apply only in part. The project handles
-  276 million actions on one laptop, so the report states the memory and
-  runtime limits and how chunked, per-month processing met them. Cloud
+- The rubric's *integration of learnings* asks for lessons from the
+  course lectures. Because this project is not tied to one course, the
+  component is read as "uses methods from the literature and goes
+  beyond them", and the report cites the source of each method.
+- The *big data lessons* apply only in part. The project handles 276
+  million actions on one laptop, so the report states the memory and
+  runtime limits and how chunked, per-month processing met them; cloud
   and cluster tools are not used, and the report does not claim them.
-- **FIM or collaborative filtering as the main solution.** Dropped. The
-  main solution is a network backbone and a join-prediction model; the
-  recommender is one part of it.
-- **Main notebook runs top to bottom.** Replaced by "the scripts in
-  `scripts/` run in order from a clean checkout", which `Makefile` or
-  the README documents.
+- The component on *FIM or collaborative filtering as the main
+  solution* is dropped, because the main solution is a network backbone
+  and a join-prediction model, with the recommender as one part of it.
+- The requirement that the *main notebook runs top to bottom* is
+  replaced by "the scripts in `scripts/` run in order from a clean
+  checkout", as the README documents.
 
 ## Vocabulary
 

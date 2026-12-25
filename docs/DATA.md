@@ -1,7 +1,8 @@
 # Getting the data
 
 The study needs Reddit comments and submissions for January to June
-2024. There are three ways to get them. **Route A is the default.**
+2024. They can be obtained in three ways, of which route A is the
+default.
 Full research notes, sizes and sources are in
 [audit/data_acquisition.md](audit/data_acquisition.md).
 
@@ -33,8 +34,8 @@ Every file's size and SHA-256 is in [data/MANIFEST.csv](../data/MANIFEST.csv);
 a copy that does not match is not the study's data. The March and April
 row counts match the v0 notebook output exactly.
 
-**May comments are rebuilt.** The v0 May comments file (on Drive and in
-v0 working copies) holds only the first 32,987,387 rows of the raw dump:
+The May comments are rebuilt, because the v0 May comments file (on
+Drive and in v0 working copies) holds only the first 32,987,387 rows of the raw dump:
 it stops at 2024-05-25 02:20 UTC, so 25 to 31 May (9.26 million
 comments, 22% of the month) are missing. Rebuild the month from the raw
 dump with the same filters:
