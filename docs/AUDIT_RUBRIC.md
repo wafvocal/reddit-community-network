@@ -18,8 +18,9 @@ fixed first thing the next day.
 | 2 | A Critical issue, or results that may be wrong |
 | 1 | Not done, or unusable |
 
-Severity: **Critical** = a result is or may be wrong; **Major** = a
-reviewer would reject or ask for a redo; **Minor** = clarity, style.
+Each finding carries one of three severities, Critical when a result
+is or may be wrong, Major when a reviewer would reject the work or ask for a redo,
+and Minor for clarity and style.
 
 ## Dimensions and graders
 

@@ -127,10 +127,53 @@ def check_file(path: Path) -> list[str]:
     return problems
 
 
+def short_openers(path: Path) -> list[str]:
+    """Return paragraphs whose first sentence is under eight words.
+
+    The author asked for paragraphs that open with a full statement,
+    not a clipped lead-in such as "Activity is concentrated:".
+    """
+    problems = []
+    lines = read_lines(path)
+    block: list[str] = []
+    start = 0
+    in_code = False
+    for number, line in enumerate([*lines, ""], start=1):
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+            block = []
+            continue
+        if in_code:
+            continue
+        if line.strip().lower() in ("## references", "# references"):
+            break
+        if line.strip():
+            if not block:
+                start = number
+            block.append(line.strip())
+            continue
+        if block:
+            text = INLINE_CODE.sub("x", " ".join(block))
+            skip = text.startswith(
+                ("#", "|", "!", "<", "-", "*", "[", "Date:", ">")
+            ) or (text[:2].rstrip(".").isdigit())
+            first = re.split(r"(?<=[.?!:;])\s+", text)[0]
+            exempt = block[0].endswith("<!-- prose-ok -->")
+            if not skip and not exempt and len(first.split()) < 8:
+                problems.append(f"{rel(path)}:{start}: short opener")
+        block = []
+    return problems
+
+
 def main(argv: list[str]) -> int:
     """Check the given files, or the defaults, and print problems."""
     paths = [Path(a) for a in argv] or default_paths()
-    problems = [p for path in paths if path.exists() for p in check_file(path)]
+    problems = [
+        p
+        for path in paths
+        if path.exists()
+        for p in [*check_file(path), *short_openers(path)]
+    ]
     for problem in problems:
         print(problem)
     print(f"{len(problems)} flagged in {len(paths)} files")

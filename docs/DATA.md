@@ -19,8 +19,8 @@ pip install -e ".[data]"
 python scripts/download_data.py
 ```
 
-The files land in `data/raw/route_a/` (never committed). The script
-checks each file's size against `data/sources.yaml` and records a
+The files land in `data/raw/route_a/`, which is never committed, and
+the script checks each file's size against `data/sources.yaml` and records a
 SHA-256 in `data/raw/route_a/MANIFEST.csv`.
 
 February, April and May are no longer shared on Google Drive. If you
@@ -52,7 +52,7 @@ as v0 did. In the May dump that filter removes 2,676,343 of 44,920,639
 comments (6.0%) and 27,399 of 2,256,150 submissions (1.2%). Add
 `--dry-run` to print these counts without writing files.
 
-What route A can and cannot support:
+Route A supports some of the planned analyses and rules out others:
 
 - Supported: the user-subreddit network, communities, segmentation, and
   a month-level temporal split for the recommender (train January to

@@ -36,7 +36,7 @@ how each result will be judged.
 
 ## 2. Data
 
-Route A (docs/DATA.md): twelve monthly Parquet files, January to June
+Route A (docs/DATA.md): twelve monthly Parquet files, January to June <!-- prose-ok -->
 2024, comments and submissions, limited to the 500 subreddits of the v0
 member list. Checksums are in `data/MANIFEST.csv`. Users are replaced
 by salted hashes before analysis. Bots are removed by a named list and

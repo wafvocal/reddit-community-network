@@ -2,12 +2,12 @@
 
 Date: 2026-12-23. Commits graded: `86f575b` to `e623bfc`.
 
-Day 1 does not close. Data processes scores 3, below the bar of 4,
-because the bot rule for names ending in "bot" is imprecise and no
+Day 1 does not close, because data processes scores 3, below the bar
+of 4: the bot rule for names ending in "bot" is imprecise and no
 sensitivity run tests it yet. Code and the manifest handling were
 fixed during the audit; the open findings are fixed first on day 2.
 
-Update, 2026-12-24: all six open findings are fixed and day 1 closes.
+All six open findings were fixed on 2026-12-24, and day 1 closes.
 Putting the 1,691 accounts flagged by the name rule back in changes the
 pooled backbone from 28,152 to 28,234 edges; 28,122 edges are in both,
 a Jaccard similarity of 0.995 (`results/bot_sensitivity.csv`). The rule
