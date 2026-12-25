@@ -44,7 +44,7 @@ def main():
     fig, _ = backbone_chart(test, NAMES)
     apply_layout(
         fig,
-        "Which network best predicts the subreddits users join next",
+        "Cosine predicts next-month joins best; BiCM trails popularity",
         "Each dot is one origin month; hover for AUC and recall at 10",
         "Reddit comments and posts, 500 subreddits, Feb-Jun 2024; "
         "200,000 sampled users per month",
@@ -54,9 +54,9 @@ def main():
     fig = role_chart(table, "gateway_score_activity")
     apply_layout(
         fig,
-        "Bridging subreddits and gateways",
-        "Each point is a subreddit; larger points send users into more "
-        "other communities",
+        "Subreddits that bridge communities tend to be gateways",
+        "Each point is a subreddit; larger points have more gateway edges "
+        "into other communities",
         "BiCM backbone of Jan-Jun 2024; gateways under the activity null",
         height=560,
     )
@@ -72,7 +72,7 @@ def main():
     fig.update_layout(margin={"b": 260})
     apply_layout(
         fig,
-        "Where users go when they join a subreddit in another community",
+        "Gateway movers between communities, by community of origin",
         "Movers along gateway edges, summed over four origin months; left: "
         "community of origin, right: community joined",
         "Reddit, 500 subreddits, moves from Feb-May to Mar-Jun 2024",

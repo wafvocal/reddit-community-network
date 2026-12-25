@@ -96,7 +96,14 @@ def fig02(cfg, results, out):
         .row(0, named=True)
     )
     k = summary["communities"]
-    title = f"The validated backbone splits into {k} communities"
+    upper = np.triu_indices(labels.size, 1)
+    same = labels[upper[0]] == labels[upper[1]]
+    kept = weights[upper] > 0
+    inside = (kept & same).sum() / kept.sum()
+    title = (
+        f"{inside:.0%} of backbone links fall inside the {k} communities, "
+        f"which hold {same.mean():.0%} of all pairs"
+    )
     source = (
         f"BiCM backbone of Jan-Jun 2024 ({int((weights > 0).sum() // 2):,} "
         f"pairs). Leiden consensus of 20 seeds, modularity "
@@ -121,8 +128,8 @@ def fig03(cfg, results, out):
     labels = table["community_r1.0"].to_numpy()
     k = int(labels.max()) + 1
     title = (
-        "Every community with two or more subreddits links more "
-        "densely inside than out"
+        "Communities are densest inside; C2 and C3 are the most "
+        "closely linked pair"
     )
     source = (
         "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
@@ -166,9 +173,9 @@ def fig04(cfg, results, out):
     origins = table["origin"].n_unique()
     users = table["users"].max()
     source = (
-        f"Reddit, 500 subreddits. Backbones built from January to t; joins "
-        f"in t + 1 for {origins} origin months, {users:,} sampled users "
-        "each. Mean AUC printed at the right."
+        f"Reddit, 500 subreddits. Backbones built from January to t and "
+        f"tested on joins in t + 1, {origins} origin months, {users:,} "
+        "sampled users each. Numbers: mean AUC."
     )
     fig = backbone_figure(table, title, source)
     alt = (
@@ -194,7 +201,7 @@ def fig05(cfg, results, out):
         .row(0, named=True)
     )
     title = (
-        "Subreddits that bridge communities are more often gateways "
+        "Subreddits that bridge communities tend to be gateways "
         f"(Spearman {rho['spearman_rho']:.2f})"
     )
     source = (
@@ -229,8 +236,8 @@ def fig06(cfg, results, out):
     full = model.filter(pl.col("model") == "lightgbm_full").row(0, named=True)
     source = (
         f"LightGBM, origins Feb-Apr 2024, tested on {full['test_users']:,} "
-        f"users new to the model (AUC {full['auc']:.3f}). SHAP describes "
-        "the model, not cause."
+        f"users new to the model (AUC {full['auc']:.3f}). SHAP values show "
+        "what the model uses and do not measure cause."
     )
     fig = shap_figure(table, title, source)
     alt = "Bar chart of SHAP shares by feature: " + "; ".join(
@@ -283,9 +290,9 @@ def fig08(cfg, results, out):
     base = june.row(0, named=True)
     pick = june.filter(pl.col("chosen")).row(0, named=True)
     title = (
-        f"Re-ranking moves {pick['outside_share']:.0%} of the list outside "
-        f"the home community (from {base['outside_share']:.0%}) at "
-        f"{1 - pick['ndcg'] / base['ndcg']:.0%} less NDCG"
+        f"Re-ranking lifts the share outside the home community from "
+        f"{base['outside_share']:.0%} to {pick['outside_share']:.0%} "
+        f"for {1 - pick['ndcg'] / base['ndcg']:.0%} less NDCG@10"
     )
     source = (
         f"Reddit, 500 subreddits. Model: {REC_NAMES[base['model']]}; "

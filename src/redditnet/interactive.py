@@ -219,9 +219,10 @@ def gateway_sankey(edges, table, names):
 def save_html(fig, path):
     """Write an HTML file that loads Plotly from its CDN."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.write_html(
-        path,
+    html = fig.to_html(
         include_plotlyjs="cdn",
         full_html=True,
         config={"displaylogo": False, "responsive": True},
     )
+    # LF endings and a final newline, as the repository's hooks expect.
+    path.write_text(html.rstrip() + "\n", encoding="utf-8", newline="\n")

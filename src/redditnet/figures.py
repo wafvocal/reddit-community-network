@@ -167,8 +167,8 @@ def backbone_figure(table, title, source):
     viz.headline(
         fig,
         title,
-        "Score of a candidate subreddit: summed edge weight from the "
-        "subreddits a user was active in",
+        "AUC for next-month joins: each dot is one origin month, and 0.5 "
+        "is chance",
     )
     viz.source_line(fig, source)
     return fig
@@ -230,7 +230,7 @@ def role_figure(table, labels, title, source, gateway_column):
     viz.headline(
         fig,
         title,
-        "Each point is a subreddit; larger points have more gateway links "
+        "Each point is a subreddit; larger points have more gateway edges "
         "into other communities",
     )
     viz.source_line(fig, source)
@@ -281,8 +281,8 @@ def matrix_figure(weights, labels, title, source):
     viz.headline(
         fig,
         title,
-        "Blank cells: pairs not in the BiCM backbone. C6 (2 subreddits) "
-        "and C7 (1) are the thin strips at the end",
+        "Each cell is a pair of subreddits, ordered by community; blank "
+        "cells are pairs outside the backbone",
     )
     viz.source_line(fig, source)
     return fig
@@ -380,8 +380,8 @@ def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
     viz.headline(
         fig,
         title,
-        "Each node is a community; line width is the share of subreddit "
-        "pairs between two communities that are in the backbone",
+        "Node size: subreddits in the community. Line width: share of "
+        "pairs between two communities kept in the backbone",
     )
     viz.source_line(fig, source)
     return fig
@@ -445,8 +445,8 @@ def shap_figure(table, title, source):
     viz.headline(
         fig,
         title,
-        "Which signals the join model relies on (May "
-        "activity predicting June joins)",
+        "Share of mean absolute SHAP value by feature, for joins in June "
+        "predicted from activity up to May",
     )
     viz.source_line(fig, source)
     return fig
