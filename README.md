@@ -137,12 +137,12 @@ EASE (NDCG@10 0.184) and RP3beta (0.182) rank June joins best, ahead of
 item kNN (0.155) and popularity (0.145), and each gain over popularity
 passes the Holm correction. Re-ranking EASE towards gateway subreddits
 also finds more of the joins users make outside their home community,
-raising recall of those joins from 0.233 to 0.250. Two comparisons
-limit this result. Popularity places 74% of its list outside the home
-community yet finds fewer of those joins (0.232), so reaching outside
-the home community and finding the joins made there are separate
-measures. RP3beta already reaches 0.251 on those joins without
-re-ranking, and it was not itself re-ranked.
+raising recall of those joins from 0.233 to 0.250. The comparison with
+popularity qualifies this gain: popularity places 74% of its list
+outside the home community yet finds fewer of those joins (0.232), so
+reaching outside the home community and finding the joins made there
+are separate measures. RP3beta already reaches 0.251 on those joins
+without re-ranking, and it was not itself re-ranked.
 
 ![Figure 8](figures/fig08_rerank_tradeoff.png)
 
