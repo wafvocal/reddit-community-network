@@ -102,7 +102,11 @@ def activity_figure(ccdf, actions, tails, title, source, lorenz=None):
 
 
 def backbone_figure(table, title, source):
-    """Draw next-month join AUC for each method and origin month.
+    """Draw each method's AUC gap to the popularity baseline.
+
+    Bars show the mean gap over the origin months and small dots the
+    gap in each month, so the reader compares every backbone with the
+    simplest predictor at a glance.
 
     Parameters
     ----------
@@ -115,60 +119,73 @@ def backbone_figure(table, title, source):
     -------
     matplotlib.figure.Figure
     """
-    order = (
-        table.group_by("method")
-        .agg(pl.col("auc").mean().alias("mean"))
-        .sort("mean")["method"]
-        .to_list()
-    )
+    wide = table.pivot(on="method", index="origin", values="auc")
+    pop = wide["popularity"]
     names = {
-        "bicm": "BiCM (log-lift)",
-        "noise_corrected": "Noise-corrected",
+        "cosine": "Cosine similarity",
         "disparity": "Disparity filter",
-        "cosine": "Cosine, no filter",
-        "v0_inverted": "v0 inverted (control)",
-        "popularity": "Popularity only",
+        "bicm": "BiCM (validated)",
+        "noise_corrected": "Noise-corrected",
+        "v0_inverted": "Inverted filter (control)",
     }
-    colors = {"bicm": viz.ACCENT, "popularity": viz.SECOND}
-    fig, ax = viz.new_figure(viz.FULL, 3.2)
+    colors = {
+        "cosine": viz.ACCENT,
+        "bicm": viz.SECOND,
+        "noise_corrected": viz.SECOND,
+    }
+    gaps = {m: (wide[m] - pop).to_numpy() for m in names}
+    order = sorted(names, key=lambda m: gaps[m].mean())
+    fig, ax = viz.new_figure(viz.FULL, 3.0)
     for y, method in enumerate(order):
-        rows = table.filter(table["method"] == method)
-        color = colors.get(method, viz.CONTEXT)
-        ax.plot(
-            [rows["auc"].min(), rows["auc"].max()],
-            [y, y],
-            color=color,
-            lw=1.2,
+        gap = gaps[method]
+        ax.barh(
+            y,
+            gap.mean(),
+            height=0.55,
+            color=colors.get(method, viz.CONTEXT),
             zorder=2,
         )
-        ax.scatter(rows["auc"], [y] * rows.height, s=22, color=color, zorder=3)
+        ax.scatter(
+            gap,
+            [y] * gap.size,
+            s=9,
+            color=viz.INK,
+            alpha=0.55,
+            zorder=3,
+            lw=0,
+        )
+        end = gap.mean()
         ax.annotate(
-            f"{rows['auc'].mean():.3f}",
-            (rows["auc"].max(), y),
-            xytext=(6, 0),
+            f"{end:+.3f}",
+            (min(end, gap.min()) if end < 0 else max(end, gap.max()), y),
+            xytext=(-5 if end < 0 else 5, 0),
             textcoords="offset points",
+            ha="right" if end < 0 else "left",
             va="center",
             fontsize=8,
             color=viz.INK,
         )
-    ax.axvline(0.5, color=viz.MUTED, lw=0.8, ls=":")
+    ax.axvline(0, color=viz.INK, lw=0.9, zorder=4)
     ax.annotate(
-        "chance",
-        (0.5, len(order) - 0.6),
-        xytext=(3, 0),
+        f"popularity alone\n(AUC {pop.mean():.3f})",
+        (0, len(order) - 0.45),
+        xytext=(4, 0),
         textcoords="offset points",
+        va="center",
         fontsize=7.5,
         color=viz.MUTED,
     )
     ax.set_yticks(range(len(order)), [names[m] for m in order])
-    ax.set_xlabel("AUC for next-month joins (each dot is one origin month)")
+    ax.set_ylim(-0.6, len(order) - 0.1)
+    ax.set_xlim(min(g.min() for g in gaps.values()) - 0.06, 0.1)
+    ax.set_xlabel("AUC gap to a popularity-only ranking of next-month joins")
     ax.grid(axis="x")
     ax.grid(axis="y", visible=False)
     viz.headline(
         fig,
         title,
-        "AUC for next-month joins: each dot is one origin month, and 0.5 "
-        "is chance",
+        "Bars: mean gap over four origin months; dots: each month. Right "
+        "of the line predicts joins better than popularity alone",
     )
     viz.source_line(fig, source)
     return fig
@@ -350,13 +367,10 @@ def metagraph_figure(weights, labels, names, title, source, top=3, users=None):
         members = np.nonzero(labels == c)[0]
         lead = members[np.argsort(-strength[members])][:top]
         n = int(size[c])
-        inside = (
-            f"{density[c, c]:.0%} of pairs linked" if n > 1 else "no pairs"
-        )
-        text = (
-            f"C{c + 1}: {n} subreddit{'s' if n != 1 else ''}, "
-            f"{inside}\n" + ", ".join(names[m] for m in lead)
-        )
+        head = f"C{c + 1}: {n} subreddit{'s' if n != 1 else ''}"
+        if n > 1:
+            head += f", {density[c, c]:.0%} of pairs linked"
+        text = head + "\n" + ", ".join(names[m] for m in lead)
         ha = (
             "left"
             if xy[c, 0] > 0.05
@@ -538,8 +552,8 @@ def recommender_figure(table, pairs, title, source):
     viz.headline(
         fig,
         title,
-        "June 2024 joins; models tuned on May. EASE and RP3beta were not "
-        "tested against each other",
+        "June 2024 joins; models tuned on May. The 0.001 gap between EASE "
+        "and RP3beta was left untested",
     )
     viz.source_line(fig, source)
     return fig

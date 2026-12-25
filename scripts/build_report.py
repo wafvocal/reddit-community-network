@@ -237,9 +237,8 @@ be checked.
 
 Most Reddit users take part in several subreddits, so the users that
 two subreddits share link them into a network. Backbone methods, which
-reduce such a network to its meaningful links, disagree on which links
-matter, and it is not known which version of the network predicts
-where users go next. This study builds five backbones of the network
+reduce such a network to its meaningful links, disagree on which links matter, and which version of the network
+predicts where users go next remains an open question. This study builds five backbones of the network
 among 500 large subreddits, using {actions_m} comments and posts by
 {users_m} users from January to June 2024. Each backbone is tested on
 how well it predicts the subreddits users join in the following month.
@@ -271,13 +270,12 @@ Reddit's communities was built from 2013 data (Olson & Neal, 2015).
 Such maps link two subreddits by the users they share. Because a full
 projection links almost every pair, studies keep a *backbone* of the
 links that pass a test. The disparity filter keeps links that are large relative to a
-subreddit's own links (Serrano et al., 2009). The bipartite
-configuration model (BiCM) instead keeps links larger than subreddit
+subreddit's own links (Serrano et al., 2009). The bipartite configuration model (BiCM), by contrast, keeps links larger than subreddit
 size and user activity explain (Saracco et al., 2017).
 These choices change the resulting map (Coscia & Rossi, 2019). Coscia
-and Neffke (2017) judged one backbone by what it predicts, but the
-literature search for this study found no comparison of several
-backbones on a common predictive task (`docs/audit/novelty_value.md`).
+and Neffke (2017) judged one backbone by what it predicts, but the literature search for this study found single-backbone tests
+only, leaving a comparison of several backbones on one predictive task
+open (`docs/audit/novelty_value.md`).
 The problem this report addresses can therefore be stated as one
 question: which version of Reddit's shared-user network best predicts
 the subreddits users join next, and through which subreddits do users
@@ -326,7 +324,7 @@ earlier months are tested on each month's joins for RQ2. Observed
 movements between subreddits are compared with null models to find
 the gateways of RQ3 and RQ4. The recommenders of RQ5 are tuned on May
 and tested once on June, and the join model of RQ6 combines network,
-role and activity features for users it did not see in training.
+role and activity features for users held out from training.
 Section 3 describes each step in detail, and Section 4.6 reruns the
 main choices under registered alternatives.
 """,
@@ -358,9 +356,8 @@ January to June 2024, limited to 500 large subreddits, prepared for an
 earlier version of this project from public monthly archives of
 Reddit. The 2024 archives were collected by the Arctic Shift project
 through Reddit's official API and distributed on Academic Torrents
-(`docs/audit/data_acquisition.md`). Each record holds an author, a
-subreddit and a count of comments or submissions, without text or a
-timestamp within the month. Because Reddit asked in July 2026 for the
+(`docs/audit/data_acquisition.md`). Each record holds only an author, a subreddit, a month and a count of
+comments or submissions. Because Reddit asked in July 2026 for the
 raw archives to be taken down, the study uses only the extracts already
 held, each checked against a SHA-256 manifest (`data/MANIFEST.csv`).
 The May comments file of the earlier version stopped on 25 May and
@@ -387,11 +384,9 @@ million commenting users (Table 1).
 ### 2.3 Filtering
 
 The study is limited to the 500 subreddits of the earlier version's
-list, so that the results can be compared with it; activity in other
-subreddits is not in the extracts. Within that scope, two filters
-remove accounts that are not people (Table 2). The first, applied when
-the extracts were made, drops `[deleted]` authors and AutoModerator,
-whose actions belong to no identifiable person. Its effect can be
+list, so that the results can be compared with it; the extracts hold activity in these subreddits only. Within that scope, two filters remove deleted, automated and bot accounts (Table 2). The first, applied when
+the extracts were made, drops `[deleted]` authors and AutoModerator, whose actions come from
+removed or automated accounts. Its effect can be
 measured only where the raw archive was kept: in May it removes 6.0%
 of comments and 1.2% of submissions (`docs/DATA.md`). The second
 filter removes {bot_users} bot accounts identified by a named list, by
@@ -416,10 +411,10 @@ the network.
 ### 2.4 Missing values
 
 A count of missing values in every source file, made before any
-processing, finds no missing author, subreddit or count (Table 3).
+processing, finds every author, subreddit and count present (Table 3).
 Missing values arise only later, when comments and submissions are
-joined: a user who commented in a subreddit but never posted there has
-no submission count, and that count is set to 0, so no row is dropped.
+joined: a user who only commented in a subreddit has an empty
+submission count, which is set to 0, so every row is kept.
 
 **Table 3.** Rows and missing values per column in every source file,
 including the truncated May file kept for the record
@@ -442,9 +437,8 @@ once per subreddit, whatever their volume.
 ### 2.6 Privacy
 
 Usernames are replaced by salted 64-bit hashes when the data are
-loaded, and the salt is kept outside the repository. No username or
-record-level row is published, and every file in `results/` is an
-aggregate over subreddits or a summary over users.
+loaded, and the salt is kept outside the repository. The published files in `results/` hold only aggregates over subreddits
+and summaries over users.
 """,
             n,
         ),
@@ -526,10 +520,9 @@ the pooled one, against ten random halves of that month's users.
 For each origin month t from February to May, all five backbones are
 built from January to t only. A candidate subreddit's score for a user
 is its summed edge weight from the subreddits the user was active in
-at t; subreddits the user had already used are not candidates. Scores
+at t, and only subreddits new to the user are candidates. Scores
 are compared with the subreddits each of 200,000 sampled users joins
-in t + 1. The AUC is the probability that a joined subreddit scores
-above one not joined (0.5 is chance). Differences carry paired
+in t + 1. The AUC is the probability that a joined subreddit scores above a subreddit the user skipped, where 0.5 is chance. Differences carry paired
 bootstrap intervals over users (1,000 draws) and a Holm (1979)
 correction.
 
@@ -553,7 +546,7 @@ activity. Training uses every join and 20 sampled non-joins per user
 for origins February to April; the test uses origin May, on users
 absent from training. An ablation drops the structure and role
 features to measure what they add. A logistic regression on the same features serves as a second model
-for comparison, although its own ablation was not run. SHAP values
+for comparison, and its own ablation is left for future work. SHAP values
 (Lundberg & Lee, 2017) show which features the main model uses.
 
 ### 3.7 Recommenders and re-ranking
@@ -594,13 +587,12 @@ June test is run once with the settings chosen on May.
 
 ### 3.9 Design constraints
 
-The analysis ran on one laptop with 31 GB of memory, without cloud or
-cluster tools, and three choices follow from that limit. Each origin month
+The analysis ran on one laptop with 31 GB of memory, using local tools alone, and three choices follow from that limit. Each origin month
 of the backbone test and the join model runs in its own process,
 because holding several months at once ran out of memory. Pair
 features are computed in chunks of 200,000 users, since the full
 product would need about 15 GB. The backbone test and the recommenders
-score 200,000 sampled users per month instead of about four million,
+score 200,000 sampled users per month out of about four million,
 and the join model samples 20 non-joins per user. At these sizes every
 bootstrap interval over users in the backbone test is narrower than
 0.005 (`results/backbone_test_pairs.csv`).
@@ -659,9 +651,9 @@ Figure 4 shows how the communities connect to each other.
 Although the communities separate clearly from the null models, a
 partition built from a single month agrees with the pooled one only at an adjusted Rand index (ARI) of {ari_month}. Single Leiden
 runs on the pooled backbone, by comparison, agree with each other at
-{seed_ari} on average. Two random halves of the
-same month agree more closely, at {split_range}, so no month meets the
-plan's stability rule (Table 5). Single months also split into
+{seed_ari} on average. Two random halves of the same month agree more closely, at
+{split_range}, so every month falls short of the plan's stability rule
+(Table 5). Single months also split into
 {month_k} communities, which suggests that the pooled map averages finer
 structure that shifts from month to month.
 
@@ -689,10 +681,11 @@ four months (Table 6).
         figure(
             5,
             "fig05_backbone_test",
-            "Next-month join prediction by network method. Each dot is the "
-            "AUC of one origin month from February to May 2024, computed on "
-            "200,000 sampled users; the number is the mean over the four "
-            "months, and 0.5 is chance.",
+            "Gap in next-month join AUC between each network method and a "
+            "popularity-only ranking. Bars are means over origin months "
+            "February to May 2024 and dots are single months, each computed "
+            "on 200,000 sampled users; bars right of the line predict joins "
+            "better than popularity alone.",
         ),
         md(
             """
@@ -743,11 +736,10 @@ r/nostupidquestions and r/movies (`results/gateways_top.csv`).
 ### 4.4 What predicts a join (RQ6)
 
 The join model reaches AUC {jm_full} on {jm_users} users absent from
-training, at origin May (features up to May, joins in June). Without
-the structure and role features it reaches {jm_ablated}, a difference
-of {jm_diff}. A logistic regression on all nine features reaches
-{jm_logistic}, close to LightGBM, although its own ablation was not
-run.
+training, at origin May (features up to May, joins in June). The ablated model, which drops the structure and role features,
+reaches {jm_ablated}, a difference
+of {jm_diff}. A logistic regression on all nine features reaches {jm_logistic},
+close to LightGBM.
 """,
             n,
         ),
@@ -768,8 +760,8 @@ subreddits ({shap_bicm_log_lift}) and gateway edges
 ({shap_gateway_edges}). Read with Section 4.2, this is
 consistent with validated overlap predicting poorly on its own because
 it removes size, and adding information once size is supplied
-separately. SHAP values describe what the model uses and do not
-measure cause.
+separately. SHAP values describe what the model uses; measuring cause would take
+an experiment.
 """,
             n,
         ),
@@ -783,8 +775,9 @@ def sensitivity(n):
             """
 ### 4.6 Sensitivity
 
-Each main choice has a registered alternative, run after the main
-results and never used to select them. Among the network checks
+Each main choice was paired in advance with a registered alternative,
+and these alternatives were run after the main results as checks on
+them. Among the network checks
 (Table 9), the backbone changes least under a stricter test level and
 most when the most active users are removed, while the communities
 change most when edge weights are dropped. On NDCG@10 the disparity filter
@@ -794,7 +787,7 @@ on the backbone: with the communities fixed, participation computed
 on the other backbones agrees weakly with BiCM's (Table 10). The link between bridges and gateways holds under the exact
 hypergeometric test (Spearman {rho_size_hypergeometric}). The join
 model's gain also holds when tested at origin April, with joins in May
-(AUC {jm_april} without structure), and with 100,000 users per origin
+(AUC {jm_april} for the ablated model), and with 100,000 users per origin
 ({jm_users_100k}).
 
 **Table 9.** Network sensitivity against the main backbone
@@ -827,8 +820,8 @@ On June joins, EASE reaches an NDCG@10 of {rec_ease_ndcg} and RP3beta
 {rec_item_knn_ndcg} for item kNN, so all three learned recommenders
 rank joins above popularity (Figure 8). The gain of EASE over popularity is
 {vs_popularity_ease_ndcg}, and every comparison with popularity passes
-the plan's rule (Table 7). EASE and RP3beta were not tested against
-each other, and their scores differ by 0.001.
+the plan's rule (Table 7). EASE and RP3beta share the lead, since their scores differ by 0.001
+and the pair was left untested.
 """,
             n,
         ),
@@ -884,10 +877,9 @@ so the weight chosen on May carried over to the test month.
 Popularity places {rec_popularity_out} of its list outside the home
 community, more than the re-ranker does, yet it finds fewer of the
 joins made there ({rec_popularity_outrec}). Reaching outside the home
-community and finding the joins made there are thus separate measures. RP3beta, without any re-ranking, already reaches
-{rec_rp3beta_outrec} on those joins and so matches the re-ranked
-{rec_lead} at a higher NDCG@10; because RP3beta itself was not
-re-ranked, its possible gain from re-ranking remains untested.
+community and finding the joins made there are thus separate measures. RP3beta reaches {rec_rp3beta_outrec} on those joins with its own
+ranking and so matches the re-ranked {rec_lead} at a higher NDCG@10;
+re-ranking RP3beta itself is left for future work.
 """,
             n,
         ),
@@ -911,8 +903,8 @@ backbone, which removes size, predicts worse than popularity alone
 validated structure raises
 the AUC from {jm_ablated} to {jm_full}, and BiCM overlap is the second
 most used feature ({shap_bicm_log_lift} of the SHAP value). Size and validated overlap therefore carry different
-information, and a predictive test should give each its own term
-instead of choosing a single backbone.
+information, and a predictive test should give each its own term so that both enter the
+model.
 
 The gateway result is more tentative, because the registered null
 marks too many pairs to single any out. Under the exploratory activity null, {gw_activity} of pairs remain,
@@ -955,12 +947,11 @@ in accuracy.
 
 Because the 500 subreddits come from an undated list of large
 subreddits, the study leaves out smaller and newer communities, where
-newcomers may behave differently. Reddit users are not a sample of any wider
-population either, so the findings describe these subreddits in this
+newcomers may behave differently. Reddit users are also a self-selected population, so the findings describe these subreddits in this
 period only. The data also lack text and timestamps within a month, so bots can be
 found only by name, a rule that the hand check shows to be imprecise. Each join is also dated only to its
-month, so a user who joins two subreddits in the same month cannot be
-said to have passed through one on the way to the other.
+month, so a user who joins two subreddits in the same month may have joined
+them in either order.
 
 The six-month span limits the tests themselves, giving four test months
 for the backbone test and only one for the recommenders. That is too
@@ -976,11 +967,10 @@ from the BiCM (Table 10), so the link between bridges and gateways
 describes BiCM roles. Tuning also stopped at the edge of some grids, where EASE and item kNN
 chose their last setting and RP3beta the larger alpha, although the six
 EASE settings differ by less than 0.001 in May NDCG@10. The two-action join rule leaves a
-subreddit joined with one action among the candidates as not joined,
+subreddit joined with one action among the candidates as a non-join,
 and the single home community describes users active across several
-communities only in part. Five registered alternatives were not run in
-the time available; the deviations log lists them, and no main result
-depends on them.
+communities only in part. Five registered alternatives remain to be run; the deviations log lists
+them, and the main results rest on the registered analyses.
 
 ### 7.2 Future work
 

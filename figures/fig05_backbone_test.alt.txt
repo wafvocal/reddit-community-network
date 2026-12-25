@@ -1,1 +1,1 @@
-Dot plot of AUC for next-month joins by backbone method, one dot per origin month. Means: v0_inverted 0.430; noise_corrected 0.674; bicm 0.681; disparity 0.797; popularity 0.799; cosine 0.829.
+Bar chart of each backbone's AUC gap to popularity alone, with one dot per origin month. Mean AUC: v0_inverted 0.430; noise_corrected 0.674; bicm 0.681; disparity 0.797; popularity 0.799; cosine 0.829.

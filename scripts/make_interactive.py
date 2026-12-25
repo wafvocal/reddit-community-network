@@ -27,7 +27,7 @@ NAMES = {
     "bicm": "BiCM (log-lift)",
     "noise_corrected": "Noise-corrected",
     "disparity": "Disparity filter",
-    "cosine": "Cosine, no filter",
+    "cosine": "Cosine (all pairs)",
     "v0_inverted": "v0 inverted (control)",
     "popularity": "Popularity only",
 }

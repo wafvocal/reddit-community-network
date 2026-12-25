@@ -163,25 +163,23 @@ def fig05(cfg, results, out):
         return
     table = pl.read_csv(path)
     mean = table.group_by("method").agg(pl.col("auc").mean()).sort("auc")
-    best = mean.row(-1, named=True)
-    bicm = mean.filter(pl.col("method") == "bicm")["auc"].item()
-    pop = mean.filter(pl.col("method") == "popularity")["auc"].item()
-    names = {"cosine": "Cosine", "disparity": "The disparity filter"}
+    by_method = dict(mean.iter_rows())
+    gap = by_method["bicm"] - by_method["popularity"]
     title = (
-        f"{names.get(best['method'], best['method'])} predicts joins best; "
-        f"BiCM ({bicm:.2f}) trails popularity alone ({pop:.2f})"
+        "Only cosine beats popularity alone; BiCM falls "
+        f"{abs(gap):.2f} AUC below it"
     )
     origins = table["origin"].n_unique()
     users = table["users"].max()
     source = (
         f"Reddit, 500 subreddits. Backbones built from January to t and "
         f"tested on joins in t + 1, {origins} origin months, {users:,} "
-        "sampled users each. Numbers: mean AUC."
+        "sampled users each. Numbers: mean AUC gap."
     )
     fig = backbone_figure(table, title, source)
     alt = (
-        "Dot plot of AUC for next-month joins by backbone method, one dot "
-        "per origin month. Means: "
+        "Bar chart of each backbone's AUC gap to popularity alone, with "
+        "one dot per origin month. Mean AUC: "
         + "; ".join(
             f"{r['method']} {r['auc']:.3f}" for r in mean.iter_rows(named=True)
         )
@@ -238,7 +236,7 @@ def fig07(cfg, results, out):
     source = (
         f"LightGBM, origins Feb-Apr 2024, tested on {full['test_users']:,} "
         f"users new to the model (AUC {full['auc']:.3f}). SHAP values show "
-        "what the model uses and do not measure cause."
+        "what the model uses; cause would need an experiment."
     )
     fig = shap_figure(table, title, source)
     alt = "Bar chart of SHAP shares by feature: " + "; ".join(

@@ -30,16 +30,17 @@ analysis plan with its dated changes in
 | Which backbone best predicts next-month joins? (RQ2) | Cosine similarity (mean AUC 0.829). The validated BiCM backbone (0.681) scores below popularity alone (0.799) in all four test months. |
 | Which subreddits are gateways, and are they the bridges? (RQ3, RQ4) | Bridging subreddits tend to be gateways (Spearman 0.37, 95% CI 0.29 to 0.44), a moderate link that holds for BiCM roles only. |
 | Can recommendations reach beyond a user's own community? (RQ5) | Gateway re-ranking raises the share of the top 10 outside the home community from 50% to 61%, at a 3% loss in NDCG@10. |
-| Does validated structure add to size? (RQ6) | A join model reaches AUC 0.872 with structure and role features and 0.834 without them (difference 0.038, 95% CI 0.037 to 0.039). |
+| Does validated structure add to size? (RQ6) | A join model reaches AUC 0.872 with structure and role features and 0.834 with them removed (difference 0.038, 95% CI 0.037 to 0.039). |
 
 ## Data
 
 The data are monthly counts of comments and submissions by author and
-subreddit for 500 large subreddits, January to June 2024, with no text.
+subreddit for 500 large subreddits, January to June 2024; the records
+hold counts only.
 They come from public Reddit archives that the Arctic Shift project
 collected through Reddit's official API and distributed on Academic
-Torrents. Each of the twelve files matches a SHA-256 manifest and has
-no missing values; May was rebuilt after the earlier copy was found to
+Torrents. Each of the twelve files matches a SHA-256 manifest and is complete in
+every author, subreddit and count field; May was rebuilt after the earlier copy was found to
 end on 25 May. Bot accounts, found by a named list, moderator-team
 names and names ending in "bot", hold 0.58% of all actions and are
 removed. Keeping the uncertain ones changes the backbone by less than
@@ -108,8 +109,8 @@ the top of a list, the disparity filter ranks first (0.168 against
 
 ![Figure 5](figures/fig05_backbone_test.png)
 
-**Figure 5.** Prediction of next-month joins by network method, origin
-months February to May 2024.
+**Figure 5.** Gap in next-month join AUC between each network method
+and popularity alone, origin months February to May 2024.
 
 ### Gateways and bridges (RQ3, RQ4)
 
@@ -124,8 +125,8 @@ r/movies ([Figure 6](figures/fig06_roles_gateways.png)).
 
 ### What drives a join (RQ6)
 
-The join model is a LightGBM classifier tested on 188,030 users it did
-not see in training; a logistic regression on the same nine features
+The join model is a LightGBM classifier tested on 188,030 users held
+out from training; a logistic regression on the same nine features
 reaches a similar AUC of 0.866. Among the structural features,
 validated overlap with the user's own subreddits carries the most
 weight (21% of the SHAP value), followed by gateway edges (12%). Read
@@ -147,8 +148,8 @@ also finds more of the joins users make outside their home community,
 raising recall of those joins from 0.233 to 0.250. Popularity, which
 places 74% of its list outside the home community, finds fewer of those
 joins (0.232), so reaching outside the home community and finding the
-joins made there are separate measures. RP3beta already reaches 0.251 on
-those joins without re-ranking, and it was not itself re-ranked.
+joins made there are separate measures. RP3beta reaches 0.251 on those joins with its own ranking, and
+re-ranking it is left for future work.
 
 ![Figure 9](figures/fig09_rerank_tradeoff.png)
 
@@ -157,8 +158,9 @@ those joins without re-ranking, and it was not itself re-ranked.
 
 ### Sensitivity
 
-Each main choice has a registered alternative, run after the main
-results and never used to select them. Every network check keeps a
+Each main choice was paired in advance with a registered alternative,
+and these alternatives were run after the main results as checks on
+them. Every network check keeps a
 Jaccard similarity of at least 0.81 with the main backbone.
 
 | Alternative | Edges | Jaccard with main | Communities | ARI with main |
@@ -192,20 +194,21 @@ after download and load Plotly from the internet.
 ## Limitations
 
 - The 500 subreddits come from an undated list of large subreddits, so
-  smaller and newer communities are not studied.
-- The data have no text and no timestamps within a month, so bots are
-  found by name and each join is dated to its month.
+  the study covers large communities only.
+- The data hold counts per month only, so bots are found by name and
+  each join is dated to its month.
 - Six months give four test months for the backbones and one for the
   recommenders.
 - The activity null and the popularity baseline were added after the
   first results and are reported as exploratory.
-- Under the two-action join rule, a subreddit joined with one action
-  still counts as not joined.
-- Five registered alternatives were not run; the deviations log lists
-  them, and no main result depends on them.
+- The two-action join rule counts a subreddit joined with one action
+  as a non-join.
+- Five registered alternatives remain to be run; the deviations log
+  lists them, and the main results rest on the registered analyses.
 - EASE and item kNN chose the last setting of their tuning grids,
   although for EASE the six settings differ by less than 0.001.
-- Reddit users are not a sample of any wider population.
+- Reddit users are a self-selected population, so the findings describe
+  these subreddits in this period.
 
 ## Relation to the earlier version
 
@@ -225,8 +228,8 @@ A review found 64 method issues in it, 5 of them critical
 | Communities | Louvain, one seed | Leiden consensus, two null models, a monthly stability test |
 | Bridges | betweenness on the inverted backbone | participation coefficient and within-community z-score |
 | Validation | none | five backbones tested on next-month joins |
-| Movement | not studied | gateways tested against null models |
-| Explaining joins | not studied | LightGBM with an ablation and SHAP |
+| Movement | outside its scope | gateways tested against null models |
+| Explaining joins | outside its scope | LightGBM with an ablation and SHAP |
 | Recommendation | item-item similarity, tested on a random 10% of each user's subreddits | four models tuned on May and tested on later June joins, with gateway re-ranking |
 | Reproducibility | notebooks run out of order | package, tests, continuous integration, one configuration file, data manifest, pre-registered plan |
 
@@ -245,9 +248,9 @@ python scripts/download_data.py   # or: --from-folder <local copy>
 
 Every downloaded file must match `data/MANIFEST.csv`, every threshold
 and seed is in `config/default.yaml`, and each script's docstring lists
-its inputs and outputs. Without the data, the tests, `make_figures.py`
-(all figures except 3 and 4) and `build_report.py` still run from
-`results/`.
+its inputs and outputs. The committed `results/` alone are enough to
+run the tests, `build_report.py` and `make_figures.py`, which then
+redraws every figure except 3 and 4.
 
 <details>
 <summary>Full run order (the long steps take one to three hours each)</summary>
