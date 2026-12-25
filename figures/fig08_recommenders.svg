@@ -3601,7 +3601,7 @@ z
    </g>
   </g>
   <g id="text_32">
-   <!-- Source: Reddit, 500 subreddits. Trained on Jan-May 2024; 200,000 sampled users with a June join. Re-ranking is in Figure 8. -->
+   <!-- Source: Reddit, 500 subreddits. Trained on Jan-May 2024; 200,000 sampled users with a June join. Re-ranking is in Figure 9. -->
    <g style="fill: #666666" transform="translate(8.64 216.473937) scale(0.07 -0.07)">
     <defs>
      <path id="Inter18pt-Regular-3a" d="M 872 -44 
@@ -3785,8 +3785,8 @@ z
     <use xlink:href="#Inter18pt-Regular-72" transform="translate(5630.029297 0)"/>
     <use xlink:href="#Inter18pt-Regular-65" transform="translate(5666.455078 0)"/>
     <use xlink:href="#Inter18pt-Regular-20" transform="translate(5723.730469 0)"/>
-    <use xlink:href="#Inter18pt-Regular-38" transform="translate(5751.171875 0)"/>
-    <use xlink:href="#Inter18pt-Regular-2e" transform="translate(5812.207031 0)"/>
+    <use xlink:href="#Inter18pt-Regular-39" transform="translate(5751.171875 0)"/>
+    <use xlink:href="#Inter18pt-Regular-2e" transform="translate(5812.402344 0)"/>
    </g>
   </g>
  </g>

@@ -1,9 +1,9 @@
 """Count missing values in every route A source file.
 
-Writes ``results/null_counts.csv``: rows and nulls per column for each
-monthly file, including the truncated v0 copy of May kept for the
-record. The loader fills only the structural nulls of its comment-post
-join (a user with comments but no posts gets 0 posts).
+Writes ``results/null_counts.csv``: size on disk, rows and nulls per
+column for each monthly file, including the truncated v0 copy of May
+kept for the record. The loader fills only the structural nulls of its
+comment-post join (a user with comments but no posts gets 0 posts).
 """
 
 from pathlib import Path
@@ -27,7 +27,13 @@ def main():
             [pl.len().alias("rows")]
             + [pl.col(c).null_count().alias(f"null_{c}") for c in cols]
         ).collect()
-        rows.append({"file": path.name, **counts.row(0, named=True)})
+        rows.append(
+            {
+                "file": path.name,
+                "bytes": path.stat().st_size,
+                **counts.row(0, named=True),
+            }
+        )
     table = pl.DataFrame(rows, strict=False)
     table.write_csv(ROOT / cfg["paths"]["results"] / "null_counts.csv")
     print(table)

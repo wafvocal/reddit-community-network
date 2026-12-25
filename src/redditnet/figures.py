@@ -613,3 +613,109 @@ def tradeoff_figure(curve, title, source):
     )
     viz.source_line(fig, source)
     return fig
+
+
+def pipeline_figure(stages, analyses, title, subtitle, source):
+    """Draw the study pipeline as a flow of boxes.
+
+    Parameters
+    ----------
+    stages : list of (str, str)
+        Shared processing steps, left to right: a bold name and a short
+        description.
+    analyses : list of (str, str)
+        The analyses that branch from the last stage, each a research
+        question label and a short description.
+    title, subtitle, source : str
+        Takeaway title, reading guide and source line.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    fig, ax = viz.new_figure(viz.FULL, 2.9)
+    ax.set_xlim(-1, 101)
+    ax.set_ylim(3, 47)
+    ax.axis("off")
+
+    def box(x, y, w, h, head, body, color):
+        ax.add_patch(
+            mpatches.FancyBboxPatch(
+                (x, y),
+                w,
+                h,
+                boxstyle="round,pad=0.3,rounding_size=1.0",
+                facecolor=viz.PAPER,
+                edgecolor=color,
+                lw=1.2,
+                zorder=2,
+            )
+        )
+        ax.text(
+            x + w / 2,
+            y + h - 1.6,
+            head,
+            ha="center",
+            va="top",
+            fontsize=7.5,
+            fontweight="semibold",
+            color=viz.INK,
+            zorder=3,
+        )
+        ax.text(
+            x + w / 2,
+            y + h - 5.6,
+            body,
+            ha="center",
+            va="top",
+            fontsize=6.5,
+            color=viz.MUTED,
+            linespacing=1.25,
+            zorder=3,
+        )
+
+    def arrow(start, end):
+        ax.annotate(
+            "",
+            xy=end,
+            xytext=start,
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": viz.CONTEXT,
+                "lw": 1.0,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
+            zorder=1,
+        )
+
+    # Shared steps along the top, left to right.
+    gap, top, high = 3.0, 33.0, 12.5
+    width = (100 - (len(stages) - 1) * gap) / len(stages)
+    for i, (head, body) in enumerate(stages):
+        x = i * (width + gap)
+        box(x, top, width, high, head, body, viz.ACCENT)
+        if i:
+            arrow((x - gap + 0.4, top + high / 2), (x - 0.4, top + high / 2))
+
+    # One line down from the last step, then a short drop to each
+    # analysis, so the branching reads as a bus.
+    k = len(analyses)
+    small = (100 - (k - 1) * 1.6) / k
+    centres = [j * (small + 1.6) + small / 2 for j in range(k)]
+    hub = (len(stages) - 1) * (width + gap) + width / 2
+    bus, low, bottom = 26.0, 13.5, 5.0
+    ax.plot([hub, hub], [top - 0.4, bus], color=viz.CONTEXT, lw=1.0)
+    ax.plot(
+        [centres[0], max(centres[-1], hub)],
+        [bus, bus],
+        color=viz.CONTEXT,
+        lw=1.0,
+    )
+    for j, (head, body) in enumerate(analyses):
+        x = centres[j] - small / 2
+        box(x, bottom, small, low, head, body, viz.SECOND)
+        arrow((centres[j], bus), (centres[j], bottom + low + 0.5))
+    viz.headline(fig, title, subtitle)
+    viz.source_line(fig, source)
+    return fig

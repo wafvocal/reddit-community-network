@@ -55,14 +55,17 @@ def nemtropy_check(inter, n_subs, seed, size=50_000):
     sub = sub.with_columns(
         pl.col("user_id").replace_strict(remap, return_dtype=pl.UInt32)
     )
-    b = incidence(sub, size, n_subs).toarray()
-    b = b[(b.sum(axis=1) > 0) & (b.sum(axis=1) < n_subs)]
-    b = b[:, b.sum(axis=0) > 0]
-    hist = np.bincount(b.sum(axis=1), minlength=b.shape[1] + 1)
-    fit = fit_bicm(hist, b.sum(axis=0))
+    biadjacency = incidence(sub, size, n_subs).toarray()
+    degree = biadjacency.sum(axis=1)
+    biadjacency = biadjacency[(degree > 0) & (degree < n_subs)]
+    biadjacency = biadjacency[:, biadjacency.sum(axis=0) > 0]
+    hist = np.bincount(
+        biadjacency.sum(axis=1), minlength=biadjacency.shape[1] + 1
+    )
+    fit = fit_bicm(hist, biadjacency.sum(axis=0))
     index = {int(k): r for r, k in enumerate(fit["k"])}
-    ours = fit["p"][[index[int(k)] for k in b.sum(axis=1)]]
-    model = NEMtropy.BipartiteGraph(biadjacency=b)
+    ours = fit["p"][[index[int(k)] for k in biadjacency.sum(axis=1)]]
+    model = NEMtropy.BipartiteGraph(biadjacency=biadjacency)
     model.solve_tool(
         method="newton",
         initial_guess="degrees",
@@ -73,8 +76,8 @@ def nemtropy_check(inter, n_subs, seed, size=50_000):
     )
     theirs = np.asarray(model.get_bicm_matrix())
     return {
-        "users": b.shape[0],
-        "subreddits": b.shape[1],
+        "users": biadjacency.shape[0],
+        "subreddits": biadjacency.shape[1],
         "max_abs_difference": float(np.abs(ours - theirs).max()),
         "ours_max_rel_degree_error": fit["max_rel_error"],
     }

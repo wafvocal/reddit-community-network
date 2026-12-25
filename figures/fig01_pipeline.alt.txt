@@ -1,0 +1,1 @@
+Flow diagram: Reddit archives, cleaning, bipartite network and five backbones lead to five analyses: communities, backbone test, gateways, recommenders and the join model.

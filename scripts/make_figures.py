@@ -23,6 +23,7 @@ from redditnet.figures import (
     lorenz_points,
     matrix_figure,
     metagraph_figure,
+    pipeline_figure,
     recommender_figure,
     role_figure,
     shap_figure,
@@ -32,8 +33,8 @@ from redditnet.figures import (
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def fig01(cfg, results, out):
-    """Draw figure 1: activity tail and inequality.
+def fig02(cfg, results, out):
+    """Draw figure 2: activity tail and inequality.
 
     The Lorenz points are saved to ``results/lorenz.csv`` when the
     interaction table is present, so the figure can be redrawn from
@@ -78,11 +79,11 @@ def fig01(cfg, results, out):
         f"from {tails['xmin']:.0f} (alpha {tails['alpha']:.2f}). Right: "
         f"Lorenz curve with Gini {tails['gini']:.3f}."
     )
-    viz.save(fig, "fig01_activity", out, alt=alt)
+    viz.save(fig, "fig02_activity", out, alt=alt)
 
 
-def fig02(cfg, results, out):
-    """Draw figure 2: the backbone ordered by community."""
+def fig03(cfg, results, out):
+    """Draw figure 3: the backbone ordered by community."""
     processed = ROOT / cfg["paths"]["processed"]
     path = processed / "backbones_pooled.npz"
     if not path.exists():
@@ -115,11 +116,11 @@ def fig02(cfg, results, out):
         "darker cells show higher log-lift, blank cells are pairs outside "
         "the backbone."
     )
-    viz.save(fig, "fig02_backbone_matrix", out, alt=alt)
+    viz.save(fig, "fig03_backbone_matrix", out, alt=alt)
 
 
-def fig03(cfg, results, out):
-    """Draw figure 3: communities and the links between them."""
+def fig04(cfg, results, out):
+    """Draw figure 4: communities and the links between them."""
     path = ROOT / cfg["paths"]["processed"] / "backbones_pooled.npz"
     if not path.exists():
         return
@@ -152,11 +153,11 @@ def fig03(cfg, results, out):
         "subreddits; line width shows the share of cross-community pairs "
         "kept in the backbone."
     )
-    viz.save(fig, "fig03_communities", out, alt=alt)
+    viz.save(fig, "fig04_communities", out, alt=alt)
 
 
-def fig04(cfg, results, out):
-    """Draw figure 4: which backbone predicts next-month joins."""
+def fig05(cfg, results, out):
+    """Draw figure 5: which backbone predicts next-month joins."""
     path = results / "backbone_test.csv"
     if not path.exists():
         return
@@ -186,11 +187,11 @@ def fig04(cfg, results, out):
         )
         + "."
     )
-    viz.save(fig, "fig04_backbone_test", out, alt=alt)
+    viz.save(fig, "fig05_backbone_test", out, alt=alt)
 
 
-def fig05(cfg, results, out):
-    """Draw figure 5: roles and gateways."""
+def fig06(cfg, results, out):
+    """Draw figure 6: roles and gateways."""
     table = pl.read_csv(results / "communities.csv")
     column = "gateway_score_activity"
     if column not in table.columns:
@@ -217,11 +218,11 @@ def fig05(cfg, results, out):
         "other communities. The eight "
         "largest gateways are named."
     )
-    viz.save(fig, "fig05_roles_gateways", out, alt=alt)
+    viz.save(fig, "fig06_roles_gateways", out, alt=alt)
 
 
-def fig06(cfg, results, out):
-    """Draw figure 6: what the join model relies on."""
+def fig07(cfg, results, out):
+    """Draw figure 7: what the join model relies on."""
     path = results / "join_model_shap.csv"
     if not path.exists():
         return
@@ -243,11 +244,11 @@ def fig06(cfg, results, out):
     alt = "Bar chart of SHAP shares by feature: " + "; ".join(
         f"{r['feature']} {r['share']:.0%}" for r in table.iter_rows(named=True)
     )
-    viz.save(fig, "fig06_join_model", out, alt=alt)
+    viz.save(fig, "fig07_join_model", out, alt=alt)
 
 
-def fig07(cfg, results, out):
-    """Draw figure 7: recommender accuracy and reach in June."""
+def fig08(cfg, results, out):
+    """Draw figure 8: recommender accuracy and reach in June."""
     path = results / "recommender_test.csv"
     if not path.exists():
         return
@@ -269,7 +270,7 @@ def fig07(cfg, results, out):
     source = (
         f"Reddit, 500 subreddits. Trained on Jan-May 2024; "
         f"{table['users'][0]:,} sampled users with a June join. Re-ranking "
-        "is in Figure 8."
+        "is in Figure 9."
     )
     fig = recommender_figure(table, pairs, title, source)
     alt = "NDCG@10 gain over popularity: " + "; ".join(
@@ -277,11 +278,11 @@ def fig07(cfg, results, out):
         f"{r['ci_high']:.3f})"
         for r in gains.iter_rows(named=True)
     )
-    viz.save(fig, "fig07_recommenders", out, alt=alt)
+    viz.save(fig, "fig08_recommenders", out, alt=alt)
 
 
-def fig08(cfg, results, out):
-    """Draw figure 8: the accuracy-discovery trade-off of re-ranking."""
+def fig09(cfg, results, out):
+    """Draw figure 9: the accuracy-discovery trade-off of re-ranking."""
     path = results / "recommender_lambda.csv"
     if not path.exists():
         return
@@ -304,7 +305,70 @@ def fig08(cfg, results, out):
         f"{r['outside_share']:.0%}"
         for r in june.iter_rows(named=True)
     )
-    viz.save(fig, "fig08_rerank_tradeoff", out, alt=alt)
+    viz.save(fig, "fig09_rerank_tradeoff", out, alt=alt)
+
+
+def fig01(cfg, results, out):
+    """Draw figure 1: the pipeline overview of the study."""
+    flow = pl.read_csv(results / "flow.csv")
+    actions = flow["actions"][-1]
+    bots = flow["users"][0] - flow["users"][-1]
+    stages = [
+        (
+            "Reddit archives",
+            f"{actions / 1e6:.0f} million comments and\nposts in 500 "
+            "subreddits,\nJanuary to June 2024",
+        ),
+        (
+            "Cleaning",
+            f"hash authors; drop deleted\naccounts, AutoModerator\nand "
+            f"{bots:,} bots",
+        ),
+        (
+            "Bipartite network",
+            "users by subreddits,\npooled and for each month",
+        ),
+        (
+            "Five backbones",
+            "BiCM (main), noise-corrected,\ndisparity, cosine,\n"
+            "inverted control",
+        ),
+    ]
+    analyses = [
+        (
+            "RQ1 Communities",
+            "Leiden consensus,\nnull models,\nmonthly stability",
+        ),
+        (
+            "RQ2 Backbone test",
+            "predict next-month\njoins, origins\nFebruary to May",
+        ),
+        (
+            "RQ3, RQ4 Gateways",
+            "movers against\nnull models;\nbridges vs gateways",
+        ),
+        (
+            "RQ5 Recommenders",
+            "EASE, RP3beta, kNN;\ngateway re-ranking,\ntested on June",
+        ),
+        ("RQ6 Join model", "LightGBM with\nablation and SHAP,\nunseen users"),
+    ]
+    title = "From 274 million actions to six research questions"
+    subtitle = (
+        "Shared steps (blue) feed five analyses (orange); each analysis "
+        "uses only months before the one it predicts"
+    )
+    source = (
+        "Scripts in scripts/ run in this order; config/default.yaml holds "
+        "every threshold and seed."
+    )
+    fig = pipeline_figure(stages, analyses, title, subtitle, source)
+    alt = (
+        "Flow diagram: Reddit archives, cleaning, bipartite network and "
+        "five backbones lead to five analyses: communities, backbone "
+        "test, gateways, recommenders and the join model."
+    )
+    viz.save(fig, "fig01_pipeline", out, alt=alt)
 
 
 def main():
@@ -320,6 +384,7 @@ def main():
     fig06(cfg, results, out)
     fig07(cfg, results, out)
     fig08(cfg, results, out)
+    fig09(cfg, results, out)
 
 
 if __name__ == "__main__":
