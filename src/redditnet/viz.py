@@ -14,6 +14,7 @@ aqua, yellow and pink are below 3:1 contrast on paper: they are used
 for fills and marks with direct labels, never for text or thin lines.
 """
 
+import io
 import os
 from pathlib import Path
 
@@ -236,10 +237,16 @@ def save(fig, name, folder="figures", alt=None):
         if ext == "pdf":
             meta["CreationDate"] = None
             del meta["Date"]
-        fig.savefig(out / f"{name}.{ext}", metadata=meta)
+        if ext == "svg":
+            # Write bytes, so SVGs keep LF line endings on Windows.
+            buffer = io.BytesIO()
+            fig.savefig(buffer, format="svg", metadata=meta)
+            (out / f"{name}.svg").write_bytes(buffer.getvalue())
+        else:
+            fig.savefig(out / f"{name}.{ext}", metadata=meta)
     if alt:
         (out / f"{name}.alt.txt").write_text(
-            alt.rstrip() + "\n", encoding="utf-8"
+            alt.rstrip() + "\n", encoding="utf-8", newline="\n"
         )
     return fig
 

@@ -98,7 +98,7 @@ def numbers(results):
     rg = csv("roles_gateways")
     for row in rg.iter_rows(named=True):
         r[f"rho_{row['null']}"] = (
-            f"{row['spearman_rho']:.2f} (95% CI {row['ci_low']:.2f} to "
+            f"{row['spearman_rho']:.3f} (95% CI {row['ci_low']:.2f} to "
             f"{row['ci_high']:.2f})"
         )
 
@@ -496,8 +496,8 @@ gateway edges and same-community share), two of roles and four of
 activity. Training uses every join and 20 sampled non-joins per user
 for origins February to April; the test uses origin May, on users
 absent from training. An ablation drops the structure and role
-features. A logistic regression on the same features checks that the
-result does not depend on the tree model. SHAP values (Lundberg & Lee,
+features. A logistic regression on the same features is a second
+model for comparison; its own ablation was not run. SHAP values (Lundberg & Lee,
 2017) show which features the model uses.
 
 ### 3.7 Recommenders and re-ranking
@@ -729,7 +729,8 @@ on the backbone: with the communities fixed, participation computed
 on the other backbones agrees weakly with BiCM's (Table 10). The link
 between bridges and gateways holds under the exact hypergeometric test
 (Spearman {rho_size_hypergeometric}). The join model's gain holds when
-tested on April joins (AUC {jm_april} without structure) and with
+tested at origin April, with joins in May (AUC {jm_april} without
+structure), and with
 100,000 users per origin ({jm_users_100k}).
 
 **Table 9.** Network sensitivity against the main backbone
@@ -1035,6 +1036,9 @@ def main():
     ExecutePreprocessor(timeout=600, kernel_name="python3").preprocess(
         nb, {"metadata": {"path": str(ROOT)}}
     )
+    # Drop run timestamps, so an unchanged report rebuilds identically.
+    for cell in nb["cells"]:
+        cell.get("metadata", {}).pop("execution", None)
     nbf.write(nb, ROOT / "main.ipynb")
     print(f"wrote main.ipynb with {len(nb['cells'])} cells")
 

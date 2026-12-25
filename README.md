@@ -61,13 +61,14 @@ analysis plan and dated deviations
 | Communities and roles | Leiden consensus; participation coefficient and within-community z-score | 20 seeds, resolution 1.0; shuffled and rewired null models |
 | Backbone test (RQ2) | Score each candidate by summed edge weight from the user's subreddits | origins February to May, 200,000 users each; AUC with paired bootstrap and Holm correction |
 | Gateways (RQ3, RQ4) | Movers from A to B against a null model, Poisson test | 5% false discovery rate, at least 20 movers; size null (registered) and activity null (exploratory) |
-| Recommenders (RQ5) | Popularity, item kNN, EASE, RP3beta; gateway-aware MMR re-ranking | tuned on May, tested once on June; re-ranking weight chosen on May |
 | Join model (RQ6) | LightGBM with an ablation, a logistic check and SHAP values | trained on origins February to April, tested on origin May with unseen users |
+| Recommenders (RQ5) | Popularity, item kNN, EASE, RP3beta; gateway-aware MMR re-ranking | tuned on May, tested once on June; re-ranking weight chosen on May; gateway edges from the activity null |
 
 Every test uses only months before the one it predicts, and the test
-suite checks this for the backbone test and the recommenders. Each
-choice, threshold and decision rule was fixed in the analysis plan
-before any result was computed.
+suite checks this for the backbone test and the recommenders. The
+analysis plan fixed each choice, threshold and decision rule before any
+result was computed; the few changes made after first results are dated
+in its deviations log and reported here as exploratory.
 
 ## Results
 
@@ -75,12 +76,12 @@ before any result was computed.
 
 The BiCM keeps 28,152 of 124,750 subreddit pairs (22.6%). Leiden finds
 seven communities with modularity 0.233, against z = 21 for shuffled
-weights and z = 167 for rewired edges. Each community links more densely
-inside than to any other (Figure 3). The partition is not stable over
-time. Single months split into 9 to 12 communities and agree with the
-pooled map at an adjusted Rand index of 0.62 to 0.66. Two halves of one
-month agree at 0.72 to 0.90, so the pooled map is best read as an
-average over months.
+weights and z = 167 for rewired edges. Every community with two or more
+subreddits links more densely inside than to any other (Figure 3). The
+partition is not stable over time. Single months split into 9 to 12
+communities and agree with the pooled map at an adjusted Rand index of
+0.62 to 0.66. Two halves of one month agree at 0.72 to 0.90, so the
+pooled map is best read as an average over months.
 
 ![Figure 3](figures/fig03_communities.png)
 
@@ -114,28 +115,6 @@ across communities send users into more other communities (Spearman
 r/askreddit, r/nostupidquestions and r/movies (Figure 5 in
 [`figures/`](figures/fig05_roles_gateways.png)).
 
-### Recommendation and discovery (RQ5)
-
-EASE (NDCG@10 0.184) and RP3beta (0.182) rank June joins above
-popularity (0.145) and item kNN (0.155); the gain of EASE over
-popularity is 0.039 (95% CI 0.038 to 0.040). Re-ranking EASE towards
-gateway subreddits, at the weight chosen on May, moves 61% of the list
-outside the home community, up from 50% (Figure 8). It finds more of
-the joins made there (recall 0.233 to 0.250) and lowers NDCG@10 by
-0.005.
-
-![Figure 8](figures/fig08_rerank_tradeoff.png)
-
-**Figure 8.** NDCG@10 against the share of the top 10 outside the
-user's home community, for each re-ranking weight. Gray: May, where
-the weight was chosen; green: the June test.
-
-Two comparisons qualify this. Popularity puts 74% of its list outside
-the home community yet finds fewer of those joins (0.232), so a list
-that reaches further does not by itself find more of what users join. RP3beta without re-ranking already matches the
-re-ranked EASE on those joins (0.251); RP3beta itself was not
-re-ranked.
-
 ### What drives a join (RQ6)
 
 The join model reaches AUC 0.872 on 188,030 users absent from training
@@ -152,6 +131,29 @@ what the model uses, not cause.
 **Figure 6.** Share of the join model's mean absolute SHAP value by
 feature: activity (gray), structure (blue) and roles (orange).
 
+### Recommendation and discovery (RQ5)
+
+EASE (NDCG@10 0.184) and RP3beta (0.182) rank June joins above
+popularity (0.145) and item kNN (0.155); the gain of EASE over
+popularity is 0.039 (95% CI 0.038 to 0.040). Re-ranking EASE towards
+gateway subreddits (gateway edges from the activity null), at the
+weight chosen on May, moves 61% of the list
+outside the home community, up from 50% (Figure 8). It finds more of
+the joins made there (recall 0.233 to 0.250) and lowers NDCG@10 by
+0.005.
+
+![Figure 8](figures/fig08_rerank_tradeoff.png)
+
+**Figure 8.** NDCG@10 against the share of the top 10 outside the
+user's home community, for each re-ranking weight. Gray: May, where
+the weight was chosen; green: the June test.
+
+Two comparisons qualify this. Popularity puts 74% of its list outside
+the home community yet finds fewer of those joins (0.232), so a list
+that reaches further does not by itself find more of what users join.
+RP3beta without re-ranking already matches the re-ranked EASE on those
+joins (0.251); RP3beta itself was not re-ranked.
+
 ### Sensitivity
 
 Each main choice has a registered alternative, run after the main
@@ -167,7 +169,8 @@ results and never used to select them.
 - **Resolution** 0.75 and 1.25 give 5 and 9 communities, so the number
   of communities depends on that setting.
 - **Joins with at least two actions** leave the backbone ranking in
-  place; every AUC moves by 0.022 or less.
+  place; every AUC moves by 0.022 or less. Under this rule a subreddit
+  joined with one action still counts as not joined.
 - **NDCG@10** puts the disparity filter first (0.168 against 0.160 for
   cosine), so cosine's lead holds for AUC only.
 - **The exact hypergeometric gateway test** gives the same result as

@@ -538,8 +538,8 @@ def recommender_figure(table, pairs, title, source):
     viz.headline(
         fig,
         title,
-        "June 2024 joins; models tuned on May. NDCG@10 is higher when "
-        "joined subreddits sit nearer the top of the list of 10",
+        "June 2024 joins; models tuned on May. EASE and RP3beta were not "
+        "tested against each other",
     )
     viz.source_line(fig, source)
     return fig

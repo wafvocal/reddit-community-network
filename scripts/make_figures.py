@@ -121,8 +121,8 @@ def fig03(cfg, results, out):
     labels = table["community_r1.0"].to_numpy()
     k = int(labels.max()) + 1
     title = (
-        f"Each of the {k} communities links more densely inside "
-        "than to any other community"
+        "Every community with two or more subreddits links more "
+        "densely inside than out"
     )
     source = (
         "BiCM backbone of Jan-Jun 2024, Leiden consensus at resolution "
