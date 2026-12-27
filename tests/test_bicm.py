@@ -109,11 +109,13 @@ def test_matches_nemtropy(graph):
     b = graph[graph.sum(axis=1) < graph.shape[1]]  # NEMtropy needs k < n
     model = nemtropy.BipartiteGraph(biadjacency=b)
     model.solve_tool(
-        method="newton",
+        # Fixed point needs no linear solve, so it avoids the singular
+        # Jacobian that Newton meets under newer numpy builds.
+        method="fixed-point",
         initial_guess="degrees",
         tol=1e-14,
         eps=1e-14,
-        max_steps=1000,
+        max_steps=5000,
         print_error=False,
     )
     ours = expand(fitted(b), b)
