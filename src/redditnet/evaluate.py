@@ -44,6 +44,7 @@ def origin_sets(inter, n_users, n_subs, origin, months, min_actions=1):
     target = next_month(origin, months)
 
     def matrix(frame):
+        """Return the boolean user-by-subreddit matrix of ``frame``."""
         pairs = frame.select("user_id", "sub_id").unique()
         return sp.csr_matrix(
             (

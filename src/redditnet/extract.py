@@ -88,6 +88,7 @@ def extract(
     parts = []
 
     def flush():
+        """Move the buffered rows into a finished part."""
         if buffer["id"]:
             parts.append(
                 pl.DataFrame(buffer).with_columns(

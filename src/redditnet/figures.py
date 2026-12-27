@@ -653,6 +653,7 @@ def pipeline_figure(stages, analyses, title, subtitle, source):
     ax.axis("off")
 
     def box(x, y, w, h, head, body, color):
+        """Draw one rounded box with a bold head and a muted body."""
         ax.add_patch(
             mpatches.FancyBboxPatch(
                 (x, y),
@@ -689,6 +690,7 @@ def pipeline_figure(stages, analyses, title, subtitle, source):
         )
 
     def arrow(start, end):
+        """Draw a gray arrow from ``start`` to ``end``."""
         ax.annotate(
             "",
             xy=end,

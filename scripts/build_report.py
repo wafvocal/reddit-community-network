@@ -31,6 +31,7 @@ def numbers(results):
     num = {}
 
     def csv(name):
+        """Read ``results/<name>.csv``."""
         return pl.read_csv(results / f"{name}.csv")
 
     months = csv("month_counts")
