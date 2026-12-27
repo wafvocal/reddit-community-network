@@ -42,4 +42,5 @@ therefore does not drive the backbone, and data processes rises to 4.
 
 - [x] No dimension below 4 (data processes raised to 4 on 2026-12-24)
 - [x] No open Critical finding
-- [x] ruff and pytest pass in CI
+- [x] ruff and pytest pass locally; CI on GitHub failed on one test
+  from this day until 2026-12-27 (see the correction in `day4.md`)

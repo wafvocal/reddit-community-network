@@ -104,5 +104,23 @@ dimensions 1 to 7 and closes on 8 once a licence is added.
 
 - [x] No dimension below 4, apart from dimension 8's licence item
 - [x] No open Critical finding
-- [x] ruff and pytest pass (81 passed), also in a clean clone
-- [ ] Licence chosen by the author (B4)
+- [x] ruff and pytest pass (81 passed), also in a clean clone; on GitHub
+  CI they pass from 2026-12-27 (see the correction below)
+- [x] Licence decided by the author, who chose to publish without one
+  (B4 closed on 2026-12-25)
+
+## Correction, 2026-12-27
+
+This log and the day 1 log stated that the tests passed in CI. They
+passed locally and in a clean clone on Windows, but every CI run on
+GitHub from day 1 to 2026-12-25 failed one test,
+`test_matches_nemtropy`. On the Linux runners, NEMtropy's Newton solver
+met a singular Jacobian under newer numpy builds, so the cross-check of
+the BiCM fit stopped before it compared any probabilities. The BiCM fit
+itself was unaffected, because the study's own solver and its exact
+checks ran in every case. The cross-check now uses NEMtropy's
+fixed-point solver, which agrees with the study's fit to within
+2e-12 and needs no linear solve (`9c7414a`), and CI passes on Python
+3.11 and 3.12 from that commit on. The same day added render tests for
+every figure and interactive chart, which raise test coverage from 71%
+to 95% (`a0bef08`).
