@@ -67,16 +67,17 @@ carry a direct label, never for text or thin lines.
 
 | # | Figure | Form |
 |---|---|---|
-| 1 | Activity is heavy-tailed and unequal | CCDF (fit drawn from x_min only) beside a Lorenz curve with Gini and its CI |
-| 2 | Co-membership is block-structured | community-ordered matrix of log-lift (`house_seq`) |
-| 3 | Communities and their links | community meta-graph, every node labelled |
-| 4 | Which subreddits bridge communities | role plane: participation coefficient against within-community z |
-| 5 | Which backbone predicts next-month joins | dot-and-interval AUC per backbone, one panel per origin month, v0 in gray |
-| 6 | Where users move next | validated gateway flows between communities, line width by movers |
-| 7 | Recommender comparison | forest plot of NDCG@10 against popularity and v0 |
-| 8 | Accuracy against discovery | Pareto line of NDCG@10 against cross-community share, lambda labelled |
-| 9 | What drives joining | left: ablation, AUC with and without structure (dot and interval); right: mean absolute SHAP by feature, coloured by group |
-| 10 | Overview map | node-link of the backbone, faint edges, top 15 labelled |
+| 1 | Study pipeline | flow diagram of the shared steps and the five analyses |
+| 2 | Activity is heavy-tailed and unequal | CCDF with the power-law fit beside a Lorenz curve |
+| 3 | Backbone links inside and across communities | community-ordered matrix of log-lift (`house_seq`) |
+| 4 | Communities and their links | community meta-graph, every node labelled |
+| 5 | Which backbone predicts next-month joins | diverging bars of the AUC gap to popularity, one dot per origin month |
+| 6 | Which subreddits bridge communities | role plane: participation coefficient against within-community z |
+| 7 | What drives joining | mean absolute SHAP by feature, coloured by group |
+| 8 | Recommender comparison | NDCG@10 gain over popularity with 95% intervals, beside reach outside the home community |
+| 9 | Accuracy against discovery | NDCG@10 against cross-community share for each re-ranking weight |
 
-Demo renders on simulated data are in [style/](style/): run
-`python scripts/style_demo.py`.
+Gateway flows between communities are shown as an interactive Sankey
+diagram in `docs/interactive/gateway_flows.html`. The demo renders on
+simulated data that set this style are kept in
+[archive/style/](archive/style/).
