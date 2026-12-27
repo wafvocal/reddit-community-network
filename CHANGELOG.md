@@ -61,26 +61,49 @@ follow [Semantic Versioning](https://semver.org/).
 - Recommenders (popularity, item kNN, EASE, RP3beta) with
   gateway-aware MMR re-ranking, tuned on May and tested once on June,
   with leakage tests.
-- Figures 5 to 8 and three interactive Plotly companions.
-- Technical report notebook (`main.ipynb`) built from `results/`.
+- Three interactive Plotly companions in `docs/interactive/`.
+- Technical report notebook (`main.ipynb`), built and executed from
+  `results/` by `scripts/build_report.py`, with a methodology overview,
+  a single-question problem statement, filtering proportions and a
+  discussion of limitations and future work.
+- Pipeline diagram (Figure 1) of the shared steps and the analyses.
+- Render tests for every figure and interactive chart; test coverage
+  rose from 71% to 95%.
+- Prose checks for label run-ins and short paragraph openers.
+- File sizes in the null-count table, so the report can state the size
+  of the raw input.
 
 ### Changed
 - Code follows PEP 8 at 79 characters, with numpy-style docstrings
   wrapped at 72; ruff and pre-commit enforce it.
 - The package moved to a `src/` layout.
-- The README is a research report: summary, key findings, background,
-  questions, data, methods, results with sensitivity, limitations and
-  reproduction.
+- The README is a concise entry point with a research title, a
+  findings table, four inline figures and the full run order; the
+  reference list moved to the report.
+- All prose is continuous, with positive statements and no label
+  run-ins, and every paragraph opens with a full statement.
 - Charts use a white Datawrapper-style theme with a blue, orange and
-  teal palette; figures are numbered 1 to 8 and communities are
-  labelled C1 to C7 by their largest subreddits.
-- The MIT licence was removed by the author (24 December 2026); the
-  repository currently has no licence.
+  teal palette; titles state findings, subtitles explain how to read
+  the chart, and figures are numbered 1 to 9.
+- Figure 5 shows each backbone's AUC gap to popularity as diverging
+  bars, in place of raw AUC per method.
+- Communities are labelled C1 to C7 by their largest subreddits.
+- The author removed the MIT licence (24 December 2026) and chose to
+  publish without one.
+- The style demos and planning schedules moved to `docs/archive/`.
 - Long runs process one origin month per process to stay within memory.
 - The schedule is 40 hours over four days. Infomap, embeddings,
   implicit ALS, user segmentation and the explorer moved to v2.
 
 ### Fixed
+- CI failed one test on GitHub from day 1: NEMtropy's Newton solver
+  met a singular Jacobian on Linux. The cross-check now uses the
+  fixed-point solver, and CI passes on Python 3.11 and 3.12.
+- Recommender lists could include subreddits a user had already used,
+  because an integer matrix was negated bitwise; training matrices are
+  now boolean, and a test guards the case.
+- Figure and notebook builds are deterministic, without timestamps or
+  random SVG ids.
 - Participation coefficient of nodes with no edges was 1; it is now 0.
 - The join model's test set no longer includes users seen in training.
 - Join-model features no longer build a 15 GB dense matrix; they are
